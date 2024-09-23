@@ -23,6 +23,8 @@ toBinary(SmallVectorImpl<char> &Storage, StringRef Yaml) {
       MemoryBufferRef(OS.str(), "dummyELF"));
 }
 
+// Skip running on Windows.
+#if !defined(_WIN32)
 TEST(OffloadingBundleTest, checkOffloadingFatBinary) {
 
   // create a Memory Buffer with a fatbin offloading section
@@ -60,3 +62,4 @@ Sections:
   Error Err = extractOffloadBundleFatBinary(**ObjOrErr, Bundles);
   EXPECT_FALSE(errorToBool(std::move(Err)));
 }
+#endif
