@@ -121,7 +121,7 @@ _CLC_DEF float __clc_tanf_piby4(float x, int regn) {
 
 _CLC_DEF void __clc_fullMulS(float *hi, float *lo, float a, float b, float bh,
                              float bt) {
-  if (HAVE_HW_FMA32()) {
+  if (__CLC_HAVE_HW_FMA32()) {
     float ph = a * b;
     *hi = ph;
     *lo = fma(a, b, -ph);
@@ -308,7 +308,7 @@ _CLC_DEF int __clc_argReductionLargeS(float *r, float *rr, float x) {
 
   float rh, rt;
 
-  if (HAVE_HW_FMA32()) {
+  if (__CLC_HAVE_HW_FMA32()) {
     rh = q1 * pio2h;
     rt = fma(q0, pio2h, fma(q1, pio2t, fma(q1, pio2h, -rh)));
   } else {
