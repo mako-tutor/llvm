@@ -72,7 +72,7 @@ declare void @zar(ptr)
 ; CHECK-NEXT:    ret void
 ;
 ;
-; CHECK-LABEL: define private void @1(
+; CHECK-LABEL: define weak_odr hidden void @weak_odr_caller_of_zar_2(
 ; CHECK-SAME: ptr [[P:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*:]]
 ; CHECK-NEXT:    tail call void @zar(ptr [[P]])
@@ -99,14 +99,8 @@ declare void @zar(ptr)
 ; CHECK-NEXT:    ret void
 ;
 ;
-; CHECK-LABEL: define weak_odr hidden void @weak_odr_caller_of_zar_2(
-; CHECK-SAME: ptr [[TMP0:%.*]]) {
-; CHECK-NEXT:    tail call void @[[GLOB1:[0-9]+]](ptr [[TMP0]])
-; CHECK-NEXT:    ret void
-;
-;
 ; CHECK-LABEL: define hidden void @non_weak_caller_of_zar_1(
 ; CHECK-SAME: ptr [[TMP0:%.*]]) {
-; CHECK-NEXT:    tail call void @[[GLOB1]](ptr [[TMP0]])
+; CHECK-NEXT:    tail call void @weak_odr_caller_of_zar_2(ptr [[TMP0]])
 ; CHECK-NEXT:    ret void
 ;

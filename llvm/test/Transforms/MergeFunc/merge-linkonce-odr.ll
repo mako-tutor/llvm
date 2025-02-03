@@ -63,7 +63,7 @@ declare void @zar(ptr)
 ; CHECK-NEXT:    ret void
 ;
 ;
-; CHECK-LABEL: define private void @1(
+; CHECK-LABEL: define linkonce_odr hidden void @non_linkonce_caller_of_bar_2(
 ; CHECK-SAME: ptr [[P:%.*]]) {
 ; CHECK-NEXT:  [[ENTRY:.*:]]
 ; CHECK-NEXT:    tail call void @bar(ptr [[P]])
@@ -93,15 +93,9 @@ declare void @zar(ptr)
 ; CHECK-NEXT:    ret void
 ;
 ;
-; CHECK-LABEL: define linkonce_odr hidden void @non_linkonce_caller_of_bar_2(
-; CHECK-SAME: ptr [[TMP0:%.*]]) {
-; CHECK-NEXT:    tail call void @[[GLOB1:[0-9]+]](ptr [[TMP0]])
-; CHECK-NEXT:    ret void
-;
-;
 ; CHECK-LABEL: define hidden void @linkonce_odr_caller_of_bar_1(
 ; CHECK-SAME: ptr [[TMP0:%.*]]) {
-; CHECK-NEXT:    tail call void @[[GLOB1]](ptr [[TMP0]])
+; CHECK-NEXT:    tail call void @non_linkonce_caller_of_bar_2(ptr [[TMP0]])
 ; CHECK-NEXT:    ret void
 ;
 ;
