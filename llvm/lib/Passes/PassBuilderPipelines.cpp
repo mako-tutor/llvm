@@ -1817,10 +1817,10 @@ PassBuilder::buildLTODefaultPipeline(OptimizationLevel Level,
   // in the current module.
   MPM.addPass(CrossDSOCFIPass());
 
-  MPM.addPass(CoroEarlyPass());
+//  MPM.addPass(CoroEarlyPass());
 
   auto Exit = llvm::make_scope_exit([&]() {
-    MPM.addPass(CoroCleanupPass());
+//    MPM.addPass(CoroCleanupPass());
 
     invokeFullLinkTimeOptimizationLastEPCallbacks(MPM, Level);
 
@@ -1987,8 +1987,8 @@ PassBuilder::buildLTODefaultPipeline(OptimizationLevel Level,
   // transform it to pass arguments by value instead of by reference.
   CGSCCPassManager CGPM;
   CGPM.addPass(ArgumentPromotionPass());
-  CGPM.addPass(CoroSplitPass(Level != OptimizationLevel::O0));
-  CGPM.addPass(CoroAnnotationElidePass());
+//  CGPM.addPass(CoroSplitPass(Level != OptimizationLevel::O0));
+//  CGPM.addPass(CoroAnnotationElidePass());
   MPM.addPass(createModuleToPostOrderCGSCCPassAdaptor(std::move(CGPM)));
 
   FunctionPassManager FPM;
