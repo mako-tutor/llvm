@@ -4232,13 +4232,13 @@ void request_variables(DAP &dap, const llvm::json::Object &request) {
     if (stop_return_value.IsValid() &&
         (selected_thread.GetSelectedFrame().GetFrameID() == 0)) {
       auto renamed_return_value = stop_return_value.Clone("(Return Value)");
-      int64_t return_ref = 0;
+      int64_t return_var_ref = 0;
       if (stop_return_value.MightHaveChildren() ||
           stop_return_value.IsSynthetic()) {
-        return_ref = g_dap.variables.InsertExpandableVariable(
+        return_var_ref = g_dap.variables.InsertExpandableVariable(
             stop_return_value, /*is_permanent=*/false);
       }
-      variables.emplace_back(CreateVariable(renamed_return_value, return_ref,
+      variables.emplace_back(CreateVariable(renamed_return_value, return_var_ref,
                                             UINT64_MAX, hex, false));
     }
 
