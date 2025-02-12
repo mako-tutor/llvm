@@ -183,7 +183,7 @@ namespace {
 // respecting the maximum specified.
 class PhiAnalyzer {
 public:
-  PhiAnalyzer(const Loop &L, unsigned MaxIterations, ScalarEvolution &SE);
+  PhiAnalyzer(const Loop &L, unsigned MaxIterations);
 
   // Calculate the sufficient minimum number of iterations of the loop to peel
   // such that phi instructions become determined (subject to allowable limits)
@@ -202,58 +202,84 @@ protected:
 
   // Calculate the number of iterations after which the given value
   // becomes an invariant.
-  PeelCounter calculate(Value &);
+  PeelCounter calculate(const Value &);
 
   // Returns true if the \p Phi is an induction in the target loop. This
   // function is a wrapper of `InductionDescriptor::isInductionPHI`.
-  bool isInductionPHI(PHINode *Phi) const;
+  bool isInductionPHI(const PHINode *Phi) const;
 
   const Loop &L;
   const unsigned MaxIterations;
-  ScalarEvolution &SE;
 
   // Map of Values to number of iterations to invariance or induction
   SmallDenseMap<const Value *, PeelCounter> IterationsToInvarianceOrInduction;
 };
 
-PhiAnalyzer::PhiAnalyzer(const Loop &L, unsigned MaxIterations,
-                         ScalarEvolution &SE)
-    : L(L), MaxIterations(MaxIterations), SE(SE) {
+PhiAnalyzer::PhiAnalyzer(const Loop &L, unsigned MaxIterations)
+    : L(L), MaxIterations(MaxIterations) {
   assert(canPeel(&L) && "loop is not suitable for peeling");
   assert(MaxIterations > 0 && "no peeling is allowed?");
 }
 
-bool PhiAnalyzer::isInductionPHI(PHINode *Phi) const {
-  if (!SE.isSCEVable(Phi->getType()))
+// Test if \p Phi is induction variable or not. It can be checked by using SCEV,
+// but it's expensive to calculate it here. Instead, we perform the cheaper
+// checks, which cannot detect complex one but enough for some cases.
+bool PhiAnalyzer::isInductionPHI(const PHINode *Phi) const {
+  // Currently, we only support loops that consist of one basic block. In this
+  // case, the phi can become an IV if it has an incoming value from the basic
+  // block that this phi is also included.
+  int LoopIdx = -1;
+  for (unsigned I = 0; I != Phi->getNumIncomingValues(); I++) {
+    if (Phi->getIncomingBlock(I) == Phi->getParent()) {
+      LoopIdx = I;
+      break;
+    }
+  }
+  if (LoopIdx == -1)
     return false;
 
-  const SCEV *Expr = SE.getSCEV(Phi);
+  Value *Cur = Phi->getIncomingValue(LoopIdx);
+  SmallPtrSet<Value *, 4> Visited;
+  bool VisitBinOp = false;
 
-  // Ignore casts because they are noisy for peeling. For example, consider
-  // following loop.
-  //
-  //   unsigned long N = ...;
-  //   for (unsigned int i = 0; i < N; i++) {
-  //     ...
-  //   }
-  //
-  // The IR of the loop becomes something like the following.
-  //
-  //   %i = phi i32 [ 0, %entry ], [ %i.next, %body ]
-  //   %conv = phi i64 [ 0, %entry ], [ %conv.next, %body ]
-  //   ...
-  //   %i.next = add i32 %i, 1
-  //   %conv.next = zext i32 %i.next to i64
-  //   ...
-  //
-  // The SCEV of %conv becomes something like (zext i32 {0,+,1}<nuw><%body> to
-  // i64), and this is not an induction. However, as for peeling, it is better
-  // to ignore such outermost casts to avoid unnecessary peeling.
-  while (const auto *Cast = dyn_cast<SCEVCastExpr>(Expr))
-    Expr = Cast->getOperand();
+  // Start at the incoming value of the phi and traverse definitions. We
+  // consider the phi to be an IV if we can return to it again by traversing
+  // only add, sub, or cast instructions.
+  while (true) {
+    if (Cur == Phi)
+      break;
 
-  InductionDescriptor ID;
-  return InductionDescriptor::isInductionPHI(Phi, &L, &SE, ID, Expr);
+    // Avoid infinite loop.
+    if (Visited.contains(Cur))
+      return false;
+
+    Instruction *I = dyn_cast<Instruction>(Cur);
+    if (!I || I->getParent() != Phi->getParent())
+      return false;
+
+    Visited.insert(Cur);
+
+    if (auto *Cast = dyn_cast<CastInst>(I)) {
+      Cur = Cast->getOperand(0);
+    } else if (auto *BinOp = dyn_cast<BinaryOperator>(I)) {
+      if (BinOp->getOpcode() != Instruction::Add &&
+          BinOp->getOpcode() != Instruction::Sub)
+        return false;
+      if (!BinOp->hasNoUnsignedWrap() || !BinOp->hasNoSignedWrap())
+        return false;
+      if (!isa<ConstantInt>(BinOp->getOperand(1)))
+        return false;
+
+      VisitBinOp = true;
+      Cur = BinOp->getOperand(0);
+    } else {
+      return false;
+    }
+  }
+
+  // If there are only cast instructions, the phi is not an IV. Return false in
+  // this case.
+  return VisitBinOp;
 }
 
 // This function calculates the number of iterations after which the value
@@ -270,7 +296,7 @@ bool PhiAnalyzer::isInductionPHI(PHINode *Phi) const {
 //           %y = phi(0, 5)
 //           %a = %y + 1
 //   G(%y) = Unknown otherwise (including phi not in header block)
-PhiAnalyzer::PeelCounter PhiAnalyzer::calculate(Value &V) {
+PhiAnalyzer::PeelCounter PhiAnalyzer::calculate(const Value &V) {
   // If we already know the answer, take it from the map.
   // Otherwise, place Unknown to map to avoid infinite recursion. Such
   // cycles can never stop on an invariant.
@@ -282,7 +308,7 @@ PhiAnalyzer::PeelCounter PhiAnalyzer::calculate(Value &V) {
   if (L.isLoopInvariant(&V))
     // Loop invariant so known at start.
     return (IterationsToInvarianceOrInduction[&V] = 0);
-  if (PHINode *Phi = dyn_cast<PHINode>(&V)) {
+  if (const PHINode *Phi = dyn_cast<PHINode>(&V)) {
     if (Phi->getParent() != L.getHeader()) {
       // Phi is not in header block so Unknown.
       assert(IterationsToInvarianceOrInduction[&V] == Unknown &&
@@ -668,8 +694,7 @@ void llvm::computePeelCount(Loop *L, unsigned LoopSize,
   // values, thus turning all those Phis into invariants or inductions.
   if (MaxPeelCount > DesiredPeelCount) {
     // Check how many iterations are useful for resolving Phis
-    auto NumPeels =
-        PhiAnalyzer(*L, MaxPeelCount, SE).calculateIterationsToPeel();
+    auto NumPeels = PhiAnalyzer(*L, MaxPeelCount).calculateIterationsToPeel();
     if (NumPeels)
       DesiredPeelCount = std::max(DesiredPeelCount, *NumPeels);
   }
