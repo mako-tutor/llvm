@@ -1564,8 +1564,8 @@ def combine_shuffle_concat : GICombineRule<
 def combine_shuffle_vector : GICombineRule<
   (defs root:$root, int64_matchinfo:$matchinfo),
   (match (G_SHUFFLE_VECTOR $root, $src1, $src2, $mask):$root,
-    [{ return Helper.matchCombineShuffleExtract(*${root}, ${matchinfo}); }]),
-  (apply [{ Helper.applyCombineShuffleExtract(*${root}, ${matchinfo}); }])>;
+    [{ return Helper.matchCombineShuffle(*${root}); }]),
+  (apply [{ Helper.applyCombineShuffle(*${root}); }])>;
 
 def insert_vector_element_idx_undef : GICombineRule<
    (defs root:$root),

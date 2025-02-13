@@ -384,8 +384,7 @@ void CombinerHelper::applyCombineConcatVectors(
   MI.eraseFromParent();
 }
 
-bool CombinerHelper::matchCombineShuffleExtract(MachineInstr &MI,
-                                                int64_t &Idx) const {
+bool CombinerHelper::matchCombineShuffle(MachineInstr &MI) const {
   assert(MI.getOpcode() == TargetOpcode::G_SHUFFLE_VECTOR &&
          "Invalid instruction");
   auto &Shuffle = cast<GShuffleVector>(MI);
@@ -399,51 +398,56 @@ bool CombinerHelper::matchCombineShuffleExtract(MachineInstr &MI,
     return false;
   }
 
+  /*
   auto Mask = Shuffle.getMask();
-  int Width = MRI.getType(SrcVec1).getNumElements();
-  int Width2 = MRI.getType(SrcVec2).getNumElements();
-
-  if (!llvm::isPowerOf2_32(Width))
-    return false;
 
   // Check if all elements are extracted from the same vector, or within single
   // vector.
+  // TODO: this is unnecessary.
   auto MaxValue = *std::max_element(Mask.begin(), Mask.end());
   auto MinValue = *std::min_element(Mask.begin(), Mask.end());
   if (MaxValue >= Width && MinValue < Width) {
     return false;
   }
 
-  // Check that the extractee length is power of 2.
-  if ((MaxValue < Width && !llvm::isPowerOf2_32(Width)) ||
-      (MinValue >= Width && !llvm::isPowerOf2_32(Width2))) {
-    return false;
-  }
-
   // Check if the extractee's order is kept, and they should be consecutive.
+  // This would allow opportunities.
   for (size_t i = 1; i < Mask.size(); ++i) {
     if (Mask[i] != Mask[i - 1] + 1) {
       return false; // Not consecutive
     }
   }
+  */
 
-  Idx = Mask.front();
   return true;
 }
 
-void CombinerHelper::applyCombineShuffleExtract(MachineInstr &MI,
-                                                int64_t Idx) const {
+void CombinerHelper::applyCombineShuffle(MachineInstr &MI) const {
   auto &Shuffle = cast<GShuffleVector>(MI);
 
   auto SrcVec1 = Shuffle.getSrc1Reg();
   auto SrcVec2 = Shuffle.getSrc2Reg();
   auto EltTy = MRI.getType(SrcVec1).getElementType();
-  int Width = MRI.getType(SrcVec1).getNumElements();
+  auto Width = MRI.getType(SrcVec1).getNumElements();
+  auto ExtractWidth = Shuffle.getMask().size();
 
-  auto SrcVec = Idx < Width ? SrcVec1 : SrcVec2;
+  auto Unmerge1 = Builder.buildUnmerge(EltTy, SrcVec1);
+  auto Unmerge2 = Builder.buildUnmerge(EltTy, SrcVec2);
+  
 
-  Builder.buildExtract(MI.getOperand(0).getReg(), SrcVec,
-                       Idx * EltTy.getSizeInBits());
+  llvm::SmallVector<Register> Extracts;
+  // Select only applicable elements from unmerged values.
+  for (auto Val : Shuffle.getMask()) {
+    if (Val == -1) {
+      Extracts.push_back(Builder.buildUndef(EltTy).getReg(0));
+    } else if (Val < Width) {
+      Extracts.push_back(Unmerge1.getReg(Val));
+    } else {
+      Extracts.push_back(Unmerge2.getReg(Val - Width));
+    }
+  }
+
+  Builder.buildBuildVector(MI.getOperand(0).getReg(), Extracts);
   MI.eraseFromParent();
 }
 
