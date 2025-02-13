@@ -4238,11 +4238,13 @@ void request_variables(DAP &dap, const llvm::json::Object &request) {
 
         if (stop_return_value.MightHaveChildren() ||
             stop_return_value.IsSynthetic()) {
-          return_var_ref = dap.variables.InsertVariable(stop_return_value, /*is_permanent=*/ false);
+          return_var_ref = dap.variables.InsertVariable(stop_return_value,
+                                                        /*is_permanent=*/false);
         }
-        variables.emplace_back(CreateVariable(
-            renamed_return_value, return_var_ref, hex, dap.enable_auto_variable_summaries,
-            dap.enable_synthetic_child_debugging, false));
+        variables.emplace_back(
+            CreateVariable(renamed_return_value, return_var_ref, hex,
+                           dap.enable_auto_variable_summaries,
+                           dap.enable_synthetic_child_debugging, false));
       }
     }
 
