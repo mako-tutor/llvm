@@ -433,7 +433,6 @@ void CombinerHelper::applyCombineShuffle(MachineInstr &MI) const {
 
   auto Unmerge1 = Builder.buildUnmerge(EltTy, SrcVec1);
   auto Unmerge2 = Builder.buildUnmerge(EltTy, SrcVec2);
-  
 
   llvm::SmallVector<Register> Extracts;
   // Select only applicable elements from unmerged values.
