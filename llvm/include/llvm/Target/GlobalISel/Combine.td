@@ -1563,7 +1563,7 @@ def combine_shuffle_concat : GICombineRule<
 // Combines shuffles of vector into extract_subvector
 def combine_shuffle_vector : GICombineRule<
   (defs root:$root, int64_matchinfo:$matchinfo),
-  (match (wip_match_opcode G_SHUFFLE_VECTOR):$root,
+  (match (G_SHUFFLE_VECTOR $root, $src1, $src2, $mask):$root,
     [{ return Helper.matchCombineShuffleExtract(*${root}, ${matchinfo}); }]),
   (apply [{ Helper.applyCombineShuffleExtract(*${root}, ${matchinfo}); }])>;
 
