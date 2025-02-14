@@ -25,10 +25,9 @@ checkCOFFRelocatableObject(std::unique_ptr<MemoryBuffer> Obj,
   return std::move(Obj);
 }
 
-
 static Expected<std::unique_ptr<MemoryBuffer>>
 checkXCOFFRelocatableObject(std::unique_ptr<MemoryBuffer> Obj,
-                           const Triple &TT) {
+                            const Triple &TT) {
   // TODO: Actually check the architecture of the file.
   return std::move(Obj);
 }
