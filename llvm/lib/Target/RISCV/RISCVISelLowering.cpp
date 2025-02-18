@@ -18107,7 +18107,7 @@ static SDValue combineTruncToVnclip(SDNode *N, SelectionDAG &DAG,
 // FIXME: It's complicated to match all the variations of this after type
 // legalization so we only handle the pre-type legalization pattern, but that
 // requires the fixed vector type to be legal.
-static SDValue combineVCPOP(SDNode *N, SelectionDAG &DAG,
+static SDValue combineToVCPOP(SDNode *N, SelectionDAG &DAG,
                             const RISCVSubtarget &Subtarget) {
   unsigned Opc = N->getOpcode();
   assert((Opc == ISD::CTPOP || Opc == ISD::VECREDUCE_ADD) &&
@@ -19231,7 +19231,7 @@ SDValue RISCVTargetLowering::PerformDAGCombine(SDNode *N,
   }
   case ISD::CTPOP:
   case ISD::VECREDUCE_ADD:
-    if (SDValue V = combineVCPOP(N, DAG, Subtarget))
+    if (SDValue V = combineToVCPOP(N, DAG, Subtarget))
       return V;
     break;
   }
