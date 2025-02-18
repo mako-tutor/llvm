@@ -548,7 +548,7 @@ bool ABISysV_loongarch::CreateFunctionEntryUnwindPlan(UnwindPlan &unwind_plan) {
   // Previous frame's pc is in ra
 
   row->SetRegisterLocationToRegister(pc_reg_num, ra_reg_num, true);
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
   unwind_plan.SetSourceName("loongarch function-entry unwind plan");
   unwind_plan.SetSourcedFromCompiler(eLazyBoolNo);
 
@@ -577,7 +577,7 @@ bool ABISysV_loongarch::CreateDefaultUnwindPlan(UnwindPlan &unwind_plan) {
   row->SetRegisterLocationToAtCFAPlusOffset(fp_reg_num, reg_size * -2, true);
   row->SetRegisterLocationToAtCFAPlusOffset(pc_reg_num, reg_size * -1, true);
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
   unwind_plan.SetSourceName("loongarch default unwind plan");
   unwind_plan.SetSourcedFromCompiler(eLazyBoolNo);
   unwind_plan.SetUnwindPlanValidAtAllInstructions(eLazyBoolNo);

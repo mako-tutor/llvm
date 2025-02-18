@@ -123,7 +123,7 @@ bool EmulateInstructionPPC64::CreateFunctionEntryUnwind(
   // Our previous Call Frame Address is the stack pointer
   row->GetCFAValue().SetIsRegisterPlusOffset(gpr_r1_ppc64le, 0);
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
   unwind_plan.SetSourceName("EmulateInstructionPPC64");
   unwind_plan.SetSourcedFromCompiler(eLazyBoolNo);
   unwind_plan.SetUnwindPlanValidAtAllInstructions(eLazyBoolYes);

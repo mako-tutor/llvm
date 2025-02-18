@@ -566,7 +566,7 @@ bool ABISysV_arc::CreateFunctionEntryUnwindPlan(UnwindPlan &unwind_plan) {
 
   // The previous PC is in the BLINK.
   row->SetRegisterLocationToRegister(dwarf::pc, dwarf::blink, true);
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
 
   // All other registers are the same.
   unwind_plan.SetSourceName("arc at-func-entry default");

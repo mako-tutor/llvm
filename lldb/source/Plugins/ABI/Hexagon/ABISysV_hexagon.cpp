@@ -1209,7 +1209,7 @@ bool ABISysV_hexagon::CreateFunctionEntryUnwindPlan(UnwindPlan &unwind_plan) {
   // The previous PC is in the LR
   row->SetRegisterLocationToRegister(LLDB_REGNUM_GENERIC_PC,
                                      LLDB_REGNUM_GENERIC_RA, true);
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
 
   unwind_plan.SetSourceName("hexagon at-func-entry default");
   unwind_plan.SetSourcedFromCompiler(eLazyBoolNo);
@@ -1233,7 +1233,7 @@ bool ABISysV_hexagon::CreateDefaultUnwindPlan(UnwindPlan &unwind_plan) {
   row->SetRegisterLocationToAtCFAPlusOffset(pc_reg_num, -4, true);
   row->SetRegisterLocationToIsCFAPlusOffset(sp_reg_num, 0, true);
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
   unwind_plan.SetSourceName("hexagon default unwind plan");
   unwind_plan.SetSourcedFromCompiler(eLazyBoolNo);
   unwind_plan.SetUnwindPlanValidAtAllInstructions(eLazyBoolNo);

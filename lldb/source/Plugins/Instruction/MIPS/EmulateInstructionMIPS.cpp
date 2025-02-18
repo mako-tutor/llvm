@@ -1137,7 +1137,7 @@ bool EmulateInstructionMIPS::CreateFunctionEntryUnwind(
   // Our previous PC is in the RA
   row->SetRegisterLocationToRegister(dwarf_pc_mips, dwarf_ra_mips, can_replace);
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
 
   // All other registers are the same.
   unwind_plan.SetSourceName("EmulateInstructionMIPS");

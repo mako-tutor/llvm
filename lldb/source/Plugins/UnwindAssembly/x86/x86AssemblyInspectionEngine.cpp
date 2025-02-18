@@ -918,7 +918,7 @@ bool x86AssemblyInspectionEngine::GetNonCallSiteUnwindPlanFromAssembly(
   UnwindPlan::Row::AbstractRegisterLocation initial_regloc;
   UnwindPlan::RowSP row(new UnwindPlan::Row);
 
-  unwind_plan.SetPlanValidAddressRange(func_range);
+  unwind_plan.SetPlanValidAddressRanges({func_range});
   unwind_plan.SetRegisterKind(eRegisterKindLLDB);
 
   // At the start of the function, find the CFA by adding wordsize to the SP
@@ -935,7 +935,7 @@ bool x86AssemblyInspectionEngine::GetNonCallSiteUnwindPlanFromAssembly(
   initial_regloc.SetAtCFAPlusOffset(-current_sp_bytes_offset_from_fa);
   row->SetRegisterInfo(m_lldb_ip_regnum, initial_regloc);
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
 
   // Allocate a new Row, populate it with the existing Row contents.
   UnwindPlan::Row *newrow = new UnwindPlan::Row;
@@ -1299,7 +1299,7 @@ bool x86AssemblyInspectionEngine::GetNonCallSiteUnwindPlanFromAssembly(
     if (row_updated) {
       if (current_func_text_offset + insn_len < size) {
         row->SetOffset(current_func_text_offset + insn_len);
-        unwind_plan.AppendRow(row);
+        unwind_plan.InsertRow(row);
         // Allocate a new Row, populate it with the existing Row contents.
         newrow = new UnwindPlan::Row;
         *newrow = *row.get();
@@ -1404,7 +1404,7 @@ bool x86AssemblyInspectionEngine::AugmentUnwindPlanFromCallSite(
       UnwindPlan::RowSP new_row(new UnwindPlan::Row());
       *new_row = *original_last_row;
       new_row->SetOffset(offset);
-      unwind_plan.AppendRow(new_row);
+      unwind_plan.InsertRow(new_row);
       row = std::make_shared<UnwindPlan::Row>();
       *row = *new_row;
       reinstate_unwind_state = false;
@@ -1573,7 +1573,7 @@ bool x86AssemblyInspectionEngine::AugmentUnwindPlanFromCallSite(
     }
   }
 
-  unwind_plan.SetPlanValidAddressRange(func_range);
+  unwind_plan.SetPlanValidAddressRanges({func_range});
   if (unwind_plan_updated) {
     std::string unwind_plan_source(unwind_plan.GetSourceName().AsCString());
     unwind_plan_source += " plus augmentation from assembly parsing";

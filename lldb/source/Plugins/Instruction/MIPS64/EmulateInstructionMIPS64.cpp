@@ -1027,7 +1027,7 @@ bool EmulateInstructionMIPS64::CreateFunctionEntryUnwind(
   row->SetRegisterLocationToRegister(dwarf_pc_mips64, dwarf_ra_mips64,
                                      can_replace);
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
 
   // All other registers are the same.
   unwind_plan.SetSourceName("EmulateInstructionMIPS64");
