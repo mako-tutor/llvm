@@ -18108,7 +18108,7 @@ static SDValue combineTruncToVnclip(SDNode *N, SelectionDAG &DAG,
 // legalization so we only handle the pre-type legalization pattern, but that
 // requires the fixed vector type to be legal.
 static SDValue combineToVCPOP(SDNode *N, SelectionDAG &DAG,
-                            const RISCVSubtarget &Subtarget) {
+                              const RISCVSubtarget &Subtarget) {
   unsigned Opc = N->getOpcode();
   assert((Opc == ISD::CTPOP || Opc == ISD::VECREDUCE_ADD) &&
          "Unexpected opcode");
