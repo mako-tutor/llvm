@@ -83,6 +83,7 @@ static llvm::cl::opt<bool> LimitedCoverage(
     llvm::cl::desc("Emit limited coverage mapping information (experimental)"));
 
 static const char AnnotationSection[] = "llvm.metadata";
+static constexpr auto ErrnoTBAAMDName = "llvm.errno.tbaa";
 
 static CGCXXABI *createCXXABI(CodeGenModule &CGM) {
   switch (CGM.getContext().getCXXABIKind()) {
@@ -1456,6 +1457,12 @@ void CodeGenModule::Release() {
           getDiags().Report(I.second, diag::err_ppc_impossible_musttail) << 2;
       }
     }
+  }
+
+  if (TBAA) {
+    auto *ErrnoTBAAMD = TheModule.getOrInsertNamedMetadata(ErrnoTBAAMDName);
+    llvm::MDNode *IntegerNode = TBAA->getTypeInfo(Context.IntTy);
+    ErrnoTBAAMD->addOperand(IntegerNode);
   }
 }
 
