@@ -2243,7 +2243,7 @@ _mm256_maskz_cvts2ph_hf8(__mmask32 __U, __m256h __A, __m256h __B) {
 ///
 /// \code{.operation}
 /// FOR i := 0 to 7
-/// 	dst.fp16[i] := convert_hf8_to_fp16(__B.hf8[i])
+/// 	dst.fp16[i] := convert_hf8_to_fp16(__A.hf8[i])
 /// ENDFOR
 ///
 /// dst[MAX:128] := 0
@@ -2308,7 +2308,7 @@ _mm_mask_cvthf8_ph(__m128h __W, __mmask8 __U, __m128i __A) {
 /// \code{.operation}
 /// FOR i := 0 to 7
 /// 	IF __U[i]
-/// 		dst.fp16[i] := convert_hf8_to_fp16(__B.hf8[i])
+/// 		dst.fp16[i] := convert_hf8_to_fp16(__A.hf8[i])
 /// 	ELSE
 /// 		dst.fp16[i] := 0
 /// 	FI
@@ -2340,7 +2340,7 @@ _mm_maskz_cvthf8_ph(__mmask8 __U, __m128i __A) {
 ///
 /// \code{.operation}
 /// FOR i := 0 to 15
-/// 	dst.fp16[i] := convert_hf8_to_fp16(__B.hf8[i])
+/// 	dst.fp16[i] := convert_hf8_to_fp16(__A.hf8[i])
 /// ENDFOR
 ///
 /// dst[MAX:256] := 0
@@ -2405,7 +2405,7 @@ _mm256_mask_cvthf8_ph(__m256h __W, __mmask16 __U, __m128i __A) {
 /// \code{.operation}
 /// FOR i := 0 to 15 
 /// 	IF __U[i]
-/// 		dst.fp16[i] := convert_hf8_to_fp16(__B.hf8[i])
+/// 		dst.fp16[i] := convert_hf8_to_fp16(__A.hf8[i])
 /// 	ELSE
 /// 		dst.fp16[i] := 0
 /// 	FI
