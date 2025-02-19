@@ -18141,6 +18141,16 @@ static SDValue combineToVCPOP(SDNode *N, SelectionDAG &DAG,
   if (!SrcMVT.isVector() || SrcMVT.getVectorElementType() != MVT::i1)
     return SDValue();
 
+  // Check that destination type is large enough to hold result without
+  // overflow.
+  if (Opc == ISD::VECREDUCE_ADD) {
+    unsigned MaxNumElts = SrcMVT.getVectorMinNumElements();
+    if (SrcMVT.isScalableVector())
+      MaxNumElts *= Subtarget.getRealMaxVLen() / RISCV::RVVBitsPerBlock;
+    if (VT.getFixedSizeInBits() < Log2_32(MaxNumElts) + 1)
+      return SDValue();
+  }
+
   MVT ContainerVT = SrcMVT;
   if (SrcMVT.isFixedLengthVector()) {
     if (!useRVVForFixedLengthVectorVT(SrcMVT, Subtarget))
