@@ -462,19 +462,26 @@ void ProgressEventThreadFunction(DAP &dap) {
         const uint64_t total = GetUintFromStructuredData(data, "total");
         const std::string details =
             GetStringFromStructuredData(data, "details");
-        std::string message;
-        // Include the title on the first event.
-        if (completed == 0) {
-          const std::string title = GetStringFromStructuredData(data, "title");
-          message += title;
-          message += ": ";
-        }
 
-        message += details;
-        // Verbose check, but we get -1 for the uint64 on failure to read
-        // so we check everything before broadcasting an event.
-        if (message.length() > 0)
+        // If we're only creating and sending on progress event, we send
+        // the title and the detail as a single message.
+        if (completed == 0 && total == 1) {
+          const std::string message =
+              GetStringFromStructuredData(data, "message");
           dap.SendProgressEvent(progress_id, message.c_str(), completed, total);
+        } else if (completed == 0) {
+          // On the first event, send just the title which will be captured by
+          // DAP Then if details is not empty, send a second event with the
+          // detail.
+          const std::string title = GetStringFromStructuredData(data, "title");
+          dap.SendProgressEvent(progress_id, title.c_str(), completed, total);
+          if (!details.empty())
+            dap.SendProgressEvent(progress_id, details.c_str(), completed,
+                                  total);
+        } else
+          // We don't check if message has any contents, because we still want
+          // to broadcast a status update.
+          dap.SendProgressEvent(progress_id, details.c_str(), completed, total);
       }
     }
   }
