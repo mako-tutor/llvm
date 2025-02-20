@@ -222,6 +222,7 @@ void SlotIndexes::repairIndexesInRange(MachineBasicBlock *MBB,
     MachineInstr *MI = (MBBI != MBB->end() && !pastStart) ? &*MBBI : nullptr;
     bool MBBIAtBegin = MBBI == Begin && (!includeStart || pastStart);
     bool MIIndexNotFound = MI && mi2iMap.find(MI) == mi2iMap.end();
+    bool indexedMIRemoved = false;
 
     if (indexedMI == MI && !MBBIAtBegin) {
       --ListI;
@@ -242,12 +243,17 @@ void SlotIndexes::repairIndexesInRange(MachineBasicBlock *MBB,
         oldIndexesRemoved = true;
       else
         --ListI;
-      if (indexedMI)
+      if (indexedMI) {
         removeMachineInstrFromMaps(*indexedMI);
+        indexedMIRemoved = true;
+      }
     }
+
+    MachineInstr *instrToInsert = indexedMIRemoved ? indexedMI : MI;
+
     // Insert isntruction back into the maps after passing it/removing the index
-    if (MIIndexNotFound && !MI->isDebugOrPseudoInstr())
-      insertMachineInstrInMaps(*MI);
+    if ((MIIndexNotFound || indexedMIRemoved) && instrToInsert->getParent() != nullptr && !instrToInsert->isDebugOrPseudoInstr())
+      insertMachineInstrInMaps(*instrToInsert);
   }
 }
 
