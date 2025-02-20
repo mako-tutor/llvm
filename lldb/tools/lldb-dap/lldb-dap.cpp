@@ -463,25 +463,37 @@ void ProgressEventThreadFunction(DAP &dap) {
         const std::string details =
             GetStringFromStructuredData(data, "details");
 
-        // If we're only creating and sending on progress event, we send
-        // the title and the detail as a single message.
-        if (completed == 0 && total == 1) {
-          const std::string message =
-              GetStringFromStructuredData(data, "message");
-          dap.SendProgressEvent(progress_id, message.c_str(), completed, total);
-        } else if (completed == 0) {
-          // On the first event, send just the title which will be captured by
-          // DAP Then if details is not empty, send a second event with the
-          // detail.
-          const std::string title = GetStringFromStructuredData(data, "title");
-          dap.SendProgressEvent(progress_id, title.c_str(), completed, total);
-          if (!details.empty())
-            dap.SendProgressEvent(progress_id, details.c_str(), completed,
+        if (completed == 0) {
+          if (total == 1) {
+            // This progress is non deterministic and won't get updated until it
+            // is completed. Send the "message" which will be the combined title
+            // and detail. The only other progress event for thus
+            // non-deterministic progress will be the completed event So there
+            // will be no need to update the detail.
+            const std::string message =
+                GetStringFromStructuredData(data, "message");
+            dap.SendProgressEvent(progress_id, message.c_str(), completed,
                                   total);
-        } else
-          // We don't check if message has any contents, because we still want
-          // to broadcast a status update.
+          } else {
+            // This progress is deterministic and will receive updates,
+            // on the progress creation event VSCode will save the message in
+            // the create packet and use that as the title, so we send just the
+            // title in the progressCreate packet followed immediately by a
+            // detail packet, if there is any detail.
+            const std::string title =
+                GetStringFromStructuredData(data, "title");
+            dap.SendProgressEvent(progress_id, title.c_str(), completed, total);
+            if (!details.empty())
+              dap.SendProgressEvent(progress_id, details.c_str(), completed,
+                                    total);
+          }
+        } else {
+          // This progress event is either the end of the progress dialog, or an
+          // update with possible detail. The "detail" string we send to VS Code
+          // will be appended to the progress dialog's initial text from when it
+          // was created.
           dap.SendProgressEvent(progress_id, details.c_str(), completed, total);
+        }
       }
     }
   }
