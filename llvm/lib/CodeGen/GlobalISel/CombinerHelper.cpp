@@ -429,12 +429,11 @@ void CombinerHelper::applyCombineShuffle(MachineInstr &MI) const {
   auto SrcVec2 = Shuffle.getSrc2Reg();
   auto EltTy = MRI.getType(SrcVec1).getElementType();
   auto Width = MRI.getType(SrcVec1).getNumElements();
-  auto ExtractWidth = Shuffle.getMask().size();
 
   auto Unmerge1 = Builder.buildUnmerge(EltTy, SrcVec1);
   auto Unmerge2 = Builder.buildUnmerge(EltTy, SrcVec2);
 
-  llvm::SmallVector<Register> Extracts;
+  SmallVector<Register> Extracts;
   // Select only applicable elements from unmerged values.
   for (auto Val : Shuffle.getMask()) {
     if (Val == -1) {
