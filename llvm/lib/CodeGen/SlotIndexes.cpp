@@ -218,13 +218,13 @@ void SlotIndexes::repairIndexesInRange(MachineBasicBlock *MBB,
            (includeStart || !pastStart) &&
            "Decremented past the beginning of region to repair.");
 
-    MachineInstr *indexedMI = ListI->getInstr();
+    MachineInstr *slotMI = ListI->getInstr();
     MachineInstr *MI = (MBBI != MBB->end() && !pastStart) ? &*MBBI : nullptr;
     bool MBBIAtBegin = MBBI == Begin && (!includeStart || pastStart);
     bool MIIndexNotFound = MI && mi2iMap.find(MI) == mi2iMap.end();
-    bool indexedMIRemoved = false;
+    bool slotMIRemoved = false;
 
-    if (indexedMI == MI && !MBBIAtBegin) {
+    if (slotMI == MI && !MBBIAtBegin) {
       --ListI;
       if (MBBI != Begin)
         --MBBI;
@@ -243,16 +243,16 @@ void SlotIndexes::repairIndexesInRange(MachineBasicBlock *MBB,
         oldIndexesRemoved = true;
       else
         --ListI;
-      if (indexedMI) {
-        removeMachineInstrFromMaps(*indexedMI);
-        indexedMIRemoved = true;
+      if (slotMI) {
+        removeMachineInstrFromMaps(*slotMI);
+        slotMIRemoved = true;
       }
     }
 
-    MachineInstr *instrToInsert = indexedMIRemoved ? indexedMI : MI;
+    MachineInstr *instrToInsert = slotMIRemoved ? slotMI : MI;
 
     // Insert isntruction back into the maps after passing it/removing the index
-    if ((MIIndexNotFound || indexedMIRemoved) && instrToInsert->getParent() != nullptr && !instrToInsert->isDebugOrPseudoInstr())
+    if ((MIIndexNotFound || slotMIRemoved) && instrToInsert->getParent() != nullptr && !instrToInsert->isDebugOrPseudoInstr())
       insertMachineInstrInMaps(*instrToInsert);
   }
 }
