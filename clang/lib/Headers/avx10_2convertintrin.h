@@ -2003,9 +2003,9 @@ _mm256_maskz_cvt2ph_hf8(__mmask32 __U, __m256h __A, __m256h __B) {
 /// \code{.operation}
 /// FOR i := 0 to 15 
 /// 	IF i < 8
-/// 		dst.hf8[i] := convert_fp16_to_hf8(__B.fp16[i])
+/// 		dst.hf8[i] := convert_fp16_to_hf8_saturate(__B.fp16[i])
 /// 	ELSE
-/// 		dst.hf8[i] := convert_fp16_to_hf8(__A.fp16[i - 8])
+/// 		dst.hf8[i] := convert_fp16_to_hf8_saturate(__A.fp16[i - 8])
 /// 	FI
 /// ENDFOR
 ///
@@ -2039,9 +2039,9 @@ _mm_cvts2ph_hf8(__m128h __A, __m128h __B) {
 /// FOR i := 0 to 15 
 /// 	IF __U[i]
 /// 		IF i < 8
-/// 			dst.hf8[i] := convert_fp16_to_hf8(__B.fp16[i])
+/// 			dst.hf8[i] := convert_fp16_to_hf8_saturate(__B.fp16[i])
 /// 		ELSE
-/// 			dst.hf8[i] := convert_fp16_to_hf8(__A.fp16[i - 8])
+/// 			dst.hf8[i] := convert_fp16_to_hf8_saturate(__A.fp16[i - 8])
 /// 		FI
 /// 	ELSE
 /// 		dst.hf8 := __W.hf8[i]
@@ -2083,9 +2083,9 @@ _mm_mask_cvts2ph_hf8(__m128i __W, __mmask16 __U, __m128h __A, __m128h __B) {
 /// FOR i := 0 to 15 
 /// 	IF __U[i]
 /// 		IF i < 8
-/// 			dst.hf8[i] := convert_fp16_to_hf8(__B.fp16[i])
+/// 			dst.hf8[i] := convert_fp16_to_hf8_saturate(__B.fp16[i])
 /// 		ELSE
-/// 			dst.hf8[i] := convert_fp16_to_hf8(__A.fp16[i - 8])
+/// 			dst.hf8[i] := convert_fp16_to_hf8_saturate(__A.fp16[i - 8])
 /// 		FI
 /// 	ELSE
 /// 		dst.hf8[i] := 0
@@ -2124,9 +2124,9 @@ _mm_maskz_cvts2ph_hf8(__mmask16 __U, __m128h __A, __m128h __B) {
 /// \code{.operation}
 /// FOR i := 0 to 31 
 /// 	IF i < 16 
-/// 		dst.hf8[i] := convert_fp16_to_hf8(__B.fp16[i])
+/// 		dst.hf8[i] := convert_fp16_to_hf8_saturate(__B.fp16[i])
 /// 	ELSE
-/// 		dst.hf8[i] := convert_fp16_to_hf8(__A.fp16[i - 16])
+/// 		dst.hf8[i] := convert_fp16_to_hf8_saturate(__A.fp16[i - 16])
 /// 	FI
 /// ENDFOR
 ///
@@ -2160,9 +2160,9 @@ _mm256_cvts2ph_hf8(__m256h __A, __m256h __B) {
 /// FOR i := 0 to 31 
 /// 	IF __U[i]
 /// 		IF i < 16 
-/// 			dst.hf8[i] := convert_fp16_to_hf8(__B.fp16[i])
+/// 			dst.hf8[i] := convert_fp16_to_hf8_saturate(__B.fp16[i])
 /// 		ELSE
-/// 			dst.hf8[i] := convert_fp16_to_hf8(__A.fp16[i - 16])
+/// 			dst.hf8[i] := convert_fp16_to_hf8_saturate(__A.fp16[i - 16])
 /// 		FI
 /// 	ELSE
 /// 		dst.hf8[i] := __W.hf8[i]
@@ -2206,9 +2206,9 @@ static __inline__ __m256i __DEFAULT_FN_ATTRS256 _mm256_mask_cvts2ph_hf8(
 /// 		dst.hf8[i] := 0
 /// 	ELSE
 /// 		IF i < 16 
-/// 			dst.hf8[i] := convert_fp16_to_hf8(__B.fp16[i])
+/// 			dst.hf8[i] := convert_fp16_to_hf8_saturate(__B.fp16[i])
 /// 		ELSE
-/// 			dst.hf8[i] := convert_fp16_to_hf8(__A.fp16[i - 16])
+/// 			dst.hf8[i] := convert_fp16_to_hf8_saturate(__A.fp16[i - 16])
 /// 		FI
 /// 	FI
 /// ENDFOR
