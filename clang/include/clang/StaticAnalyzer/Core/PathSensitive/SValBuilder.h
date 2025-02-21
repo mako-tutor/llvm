@@ -172,10 +172,10 @@ public:
 
   // Forwarding methods to SymbolManager.
 
-  const SymbolConjured *conjureSymbol(const CFGBlock::CFGElementRef ElemRef,
-                                      const LocationContext *LCtx,
-                                      QualType type, unsigned visitCount,
-                                      const void *symbolTag = nullptr) {
+  const SymbolConjured *
+  conjureSymbol(const CFGBlock::ConstCFGElementRef ElemRef,
+                const LocationContext *LCtx, QualType type, unsigned visitCount,
+                const void *symbolTag = nullptr) {
     return SymMgr.conjureSymbol(ElemRef, LCtx, type, visitCount, symbolTag);
   }
 

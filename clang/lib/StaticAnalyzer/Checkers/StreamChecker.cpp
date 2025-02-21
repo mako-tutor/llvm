@@ -229,7 +229,8 @@ DefinedSVal makeRetVal(CheckerContext &C, const CallExpr *CE) {
 
   const LocationContext *LCtx = C.getLocationContext();
   return C.getSValBuilder()
-      .conjureSymbolVal(nullptr, CE, LCtx, C.blockCount())
+      .conjureSymbolVal(nullptr, C.getCFGElementRef(), LCtx, CE->getType(),
+                        C.blockCount())
       .castAs<DefinedSVal>();
 }
 

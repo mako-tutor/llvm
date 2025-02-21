@@ -81,19 +81,18 @@ public:
 /// A symbol representing the result of an expression in the case when we do
 /// not know anything about what the expression is.
 class SymbolConjured : public SymbolData {
-  const Stmt *S;
+  const CFGBlock::ConstCFGElementRef ElemRef;
   QualType T;
   unsigned Count;
   const LocationContext *LCtx;
   const void *SymbolTag;
-  const CFGBlock::ConstCFGElementRef ElemRef;
 
   friend class SymExprAllocator;
   SymbolConjured(SymbolID sym, CFGBlock::ConstCFGElementRef elemRef,
                  const LocationContext *lctx, QualType t, unsigned count,
                  const void *symbolTag)
-      : SymbolData(SymbolConjuredKind, sym), S(nullptr), T(t), Count(count),
-        LCtx(lctx), SymbolTag(symbolTag), ElemRef(elemRef) {
+      : SymbolData(SymbolConjuredKind, sym), ElemRef(elemRef), T(t),
+        Count(count), LCtx(lctx), SymbolTag(symbolTag) {
     // FIXME: 's' might be a nullptr if we're conducting invalidation
     // that was caused by a destructor call on a temporary object,
     // which has no statement associated with it.
@@ -109,7 +108,7 @@ public:
     if (auto Stmt = ElemRef->getAs<CFGStmt>()) {
       return Stmt->getStmt();
     }
-    return S;
+    return nullptr;
   }
   unsigned getCount() const { return Count; }
   /// It might return null.
