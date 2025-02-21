@@ -2829,7 +2829,7 @@ define amdgpu_kernel void @sudiv64(ptr addrspace(1) %out, i64 %x, i64 %y) {
 ; GFX11-NEXT:    s_add_i32 s0, s0, s7
 ; GFX11-NEXT:    v_sub_co_u32 v0, s7, s10, s12
 ; GFX11-NEXT:    s_mul_i32 s6, s3, s1
-; GFX11-NEXT:    s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(VALU_DEP_1)
+; GFX11-NEXT:    s_delay_alu instid0(SALU_CYCLE_1) | instskip(NEXT) | instid1(VALU_DEP_2)
 ; GFX11-NEXT:    s_add_i32 s0, s0, s6
 ; GFX11-NEXT:    v_sub_co_u32 v1, s12, v0, s2
 ; GFX11-NEXT:    s_sub_i32 s6, s11, s0

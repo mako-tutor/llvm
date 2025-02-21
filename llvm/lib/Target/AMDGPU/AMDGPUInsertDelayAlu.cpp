@@ -16,6 +16,7 @@
 #include "MCTargetDesc/AMDGPUMCTargetDesc.h"
 #include "SIInstrInfo.h"
 #include "llvm/ADT/SetVector.h"
+#include "llvm/MC/MCRegister.h"
 
 using namespace llvm;
 
@@ -236,6 +237,15 @@ public:
       }
     }
 
+    void advanceByNum(DelayType Type, unsigned Cycles, unsigned VALUNum) {
+      iterator Next;
+      for (auto I = begin(), E = end(); I != E; I = Next) {
+        Next = std::next(I);
+        if (I->second.VALUNum >= VALUNum && I->second.advance(Type, Cycles))
+          erase(I);
+      }
+    }
+
 #if !defined(NDEBUG) || defined(LLVM_ENABLE_DUMP)
     void dump(const TargetRegisterInfo *TRI) const {
       if (empty()) {
@@ -340,11 +350,7 @@ public:
     bool Changed = false;
     MachineInstr *LastDelayAlu = nullptr;
 
-    bool VALUSALUStall = false;
-    MCRegUnit lastSgprWrite = 0;
-    MCRegUnit longestWait = 0;
-    unsigned deletedCyclesNum = 0;
-
+    MCRegUnit lastSGPRfromVALU = 0;
     // Iterate over the contents of bundles, but don't emit any instructions
     // inside a bundle.
     for (auto &MI : MBB.instrs()) {
@@ -358,6 +364,13 @@ public:
       }
 
       DelayType Type = getDelayType(MI.getDesc().TSFlags);
+
+      if (SII->isSALU(MI.getOpcode())) {
+        if (State.find(lastSGPRfromVALU) != State.end()){
+          State.advanceByNum(SALU, State[lastSGPRfromVALU].VALUCycles, State[lastSGPRfromVALU].VALUNum);
+          lastSGPRfromVALU = 0;
+        }
+      }
 
       if (instructionWaitsForVALU(MI)) {
         // Forget about all outstanding VALU delays.
@@ -376,50 +389,24 @@ public:
             for (MCRegUnit Unit : TRI->regunits(Op.getReg())) {
               auto It = State.find(Unit);
               if (It != State.end()) {
-                if (SII->isSALU(MI.getOpcode()) &&
-                    AMDGPU::isSGPR(Op.getReg(), TRI) &&
-                    It->second.VALUCycles > 0) {
-                  deletedCyclesNum = It->second.VALUCycles;
-                  State.erase(Unit);
-                  VALUSALUStall = true;
-                } else {
                   Delay.merge(It->second);
                   State.erase(Unit);
-                }
-              }
-            }
-          }
-        }
-        unsigned maxCycles = 0;
-        unsigned lastWrite = 0;
-        if (Type != OTHER) {
-          for (const auto &Op : MI.defs()) {
-            for (MCRegUnit Unit : TRI->regunits(Op.getReg())) {
-              if (AMDGPU::isSGPR(Op.getReg(), TRI)) {
-                maxCycles =
-                    (State.find(longestWait) == State.end())
-                        ? std::max(deletedCyclesNum, (unsigned)0)
-                        : std::max(State[longestWait].VALUCycles,
-                                   State[longestWait].SALUCycles);
-                lastWrite =
-                    (State.find(lastSgprWrite) == State.end())
-                        ? 0
-                        : std::max(State[lastSgprWrite].VALUCycles,
-                                   State[lastSgprWrite].SALUCycles);
-                if (maxCycles <= lastWrite)
-                  longestWait = lastSgprWrite;
-                lastSgprWrite = Unit;
               }
             }
           }
         }
 
-        if (VALUSALUStall) {
-          State.advance(VALU, maxCycles);
-          VALUSALUStall = false;
-          lastSgprWrite = 0;
-          longestWait = 0;
+        if (SII->isVALU(MI.getOpcode())) {
+          for (const auto &Op : MI.defs()) {
+            for (MCRegUnit Unit : TRI->regunits(Op.getReg())) {
+              if (AMDGPU::isSGPR(Op.getReg(), TRI)) {
+                lastSGPRfromVALU = Unit;
+                break;
+              }
+            }
+          }
         }
+
 
         if (Emit && !MI.isBundledWithPred()) {
           // TODO: For VALU->SALU delays should we use s_delay_alu or s_nop or
