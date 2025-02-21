@@ -61,16 +61,17 @@ public:
     return false;
   }
 
-  static bool instructionWaitsForSALUWrites(const MachineInstr &MI) {
+  static bool instructionWaitsForSGPRWrites(const MachineInstr &MI) {
     // These instruction types wait for VA_SDST==0 before issuing.
     // S_CBRANCH_EXECZ and S_CBRANCH_VCCZ are covered by SALU flag
     const uint64_t VA_SDST_0 = SIInstrFlags::SALU | SIInstrFlags::EXP |
                                SIInstrFlags::DS | SIInstrFlags::SMRD |
                                SIInstrFlags::MIMG | SIInstrFlags::VIMAGE |
                                SIInstrFlags::VSAMPLE;
-
+        
     if (MI.getDesc().TSFlags & VA_SDST_0)
       return true;
+
     return false;
   }
 
@@ -254,12 +255,15 @@ public:
       }
     }
 
-    void advanceByNum(DelayType Type, unsigned Cycles, unsigned VALUNum) {
+    void advanceByNum(DelayType Type, unsigned Cycles, unsigned SGPRWriteVALUNum) {
       iterator Next;
       for (auto I = begin(), E = end(); I != E; I = Next) {
         Next = std::next(I);
-        if (I->second.VALUNum >= VALUNum && I->second.advance(Type, Cycles))
+        if (I->second.VALUNum >= SGPRWriteVALUNum && I->second.VALUCycles > 0){
           erase(I);
+ 
+
+        }
       }
     }
 
@@ -382,7 +386,7 @@ public:
 
       DelayType Type = getDelayType(MI.getDesc().TSFlags);
 
-      if (instructionWaitsForSALUWrites(MI)) {
+      if (instructionWaitsForSGPRWrites(MI)) {
         auto It = State.find(lastSGPRfromVALU);
         if (It != State.end()) {
           DelayInfo Info = It->getSecond();
@@ -390,6 +394,7 @@ public:
           lastSGPRfromVALU = 0;
         }
       }
+      
 
       if (instructionWaitsForVALU(MI)) {
         // Forget about all outstanding VALU delays.
