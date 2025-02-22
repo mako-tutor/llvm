@@ -50,6 +50,7 @@
 #include <algorithm>
 #include <array>
 #include <condition_variable>
+#include <climits>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -3438,22 +3439,28 @@ void request_source(DAP &dap, const llvm::json::Object &request) {
   int64_t source_ref = GetUnsigned(
       source, "sourceReference", GetUnsigned(arguments, "sourceReference", 0));
 
-  lldb::SBProcess process = dap.target.GetProcess();
-  // Upper 32 bits is the thread index ID
-  lldb::SBThread thread =
-      process.GetThreadByIndexID(GetLLDBThreadIndexID(source_ref));
-  // Lower 32 bits is the frame index
-  lldb::SBFrame frame = thread.GetFrameAtIndex(GetLLDBFrameID(source_ref));
-  if (!frame.IsValid()) {
-    response["success"] = false;
-    response["message"] = "source not found";
+  if (source_ref) {
+    lldb::SBProcess process = dap.target.GetProcess();
+    // Upper 32 bits is the thread index ID
+    lldb::SBThread thread =
+        process.GetThreadByIndexID(GetLLDBThreadIndexID(source_ref));
+    // Lower 32 bits is the frame index
+    lldb::SBFrame frame = thread.GetFrameAtIndex(GetLLDBFrameID(source_ref));
+    if (!frame.IsValid()) {
+      response["success"] = false;
+      response["message"] = "source not found";
+    } else {
+      lldb::SBInstructionList insts =
+          frame.GetSymbol().GetInstructions(dap.target);
+      lldb::SBStream stream;
+      insts.GetDescription(stream);
+      body["content"] = stream.GetData();
+      body["mimeType"] = "text/x-lldb.disassembly";
+    }
   } else {
-    lldb::SBInstructionList insts =
-        frame.GetSymbol().GetInstructions(dap.target);
-    lldb::SBStream stream;
-    insts.GetDescription(stream);
-    body["content"] = stream.GetData();
-    body["mimeType"] = "text/x-lldb.disassembly";
+    response["success"] = false;
+    response["message"] =
+        "invalid arguments, expected source.sourceReference to be set";
   }
 
   response.try_emplace("body", std::move(body));
