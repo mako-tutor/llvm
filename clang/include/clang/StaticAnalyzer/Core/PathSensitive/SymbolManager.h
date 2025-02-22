@@ -103,15 +103,6 @@ class SymbolConjured : public SymbolData {
   }
 
 public:
-  /// It might return null.
-  // TODO: Remove
-  const Stmt *getStmt() const {
-    if (auto Stmt = ElemRef->getAs<CFGStmt>()) {
-      return Stmt->getStmt();
-    }
-    return nullptr;
-  }
-
   const CFGBlock::ConstCFGElementRef getCFGElementRef() const {
     return ElemRef;
   }
@@ -547,13 +538,6 @@ public:
   template <typename SymExprT, typename... Args>
   const SymExprT *acquire(Args &&...args);
 
-  // const SymbolConjured *conjureSymbol(const Stmt *E,
-  //                                     const LocationContext *LCtx, QualType
-  //                                     T, unsigned VisitCount, const void
-  //                                     *SymbolTag = nullptr) {
-  //   return acquire<SymbolConjured>(E, LCtx, T, VisitCount, SymbolTag);
-  // }
-
   const SymbolConjured *
   conjureSymbol(const CFGBlock::ConstCFGElementRef ElemRef,
                 const LocationContext *LCtx, QualType T, unsigned VisitCount,
@@ -561,13 +545,6 @@ public:
 
     return acquire<SymbolConjured>(ElemRef, LCtx, T, VisitCount, SymbolTag);
   }
-
-  // const SymbolConjured* conjureSymbol(const Expr *E,
-  //                                     const LocationContext *LCtx,
-  //                                     unsigned VisitCount,
-  //                                     const void *SymbolTag = nullptr) {
-  //   return conjureSymbol(E, LCtx, E->getType(), VisitCount, SymbolTag);
-  // }
 
   QualType getType(const SymExpr *SE) const {
     return SE->getType();

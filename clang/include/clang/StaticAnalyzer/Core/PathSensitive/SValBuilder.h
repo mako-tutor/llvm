@@ -179,21 +179,6 @@ public:
     return SymMgr.conjureSymbol(ElemRef, LCtx, type, visitCount, symbolTag);
   }
 
-  // const SymbolConjured* conjureSymbol(const Stmt *stmt,
-  //                                     const LocationContext *LCtx,
-  //                                     QualType type,
-  //                                     unsigned visitCount,
-  //                                     const void *symbolTag = nullptr) {
-  //   return SymMgr.conjureSymbol(stmt, LCtx, type, visitCount, symbolTag);
-  // }
-
-  // const SymbolConjured* conjureSymbol(const Expr *expr,
-  //                                     const LocationContext *LCtx,
-  //                                     unsigned visitCount,
-  //                                     const void *symbolTag = nullptr) {
-  //   return SymMgr.conjureSymbol(expr, LCtx, visitCount, symbolTag);
-  // }
-
   /// Construct an SVal representing '0' for the specified type.
   DefinedOrUnknownSVal makeZeroVal(QualType type);
 
@@ -206,10 +191,6 @@ public:
   /// The advantage of symbols derived/built from other symbols is that we
   /// preserve the relation between related(or even equivalent) expressions, so
   /// conjured symbols should be used sparingly.
-  // DefinedOrUnknownSVal
-  // conjureSymbolVal(const void *symbolTag,
-  //                  const CFGBlock::ConstCFGElementRef elemRef,
-  //                  const LocationContext *LCtx, unsigned count);
   DefinedOrUnknownSVal
   conjureSymbolVal(const void *symbolTag,
                    const CFGBlock::ConstCFGElementRef elemRef,
@@ -219,25 +200,12 @@ public:
                    const LocationContext *LCtx, QualType type,
                    unsigned visitCount);
 
-  // /// Conjure a symbol representing heap allocated memory region.
-  // ///
-  // /// Note, the expression should represent a location.
-  // DefinedSVal getConjuredHeapSymbolVal(const Expr *E,
-  //                                      const LocationContext *LCtx,
-  //                                      unsigned Count);
-
-  // /// Conjure a symbol representing heap allocated memory region.
-  // ///
-  // /// Note, now, the expression *doesn't* need to represent a location.
-  // /// But the type need to!
-  // DefinedSVal getConjuredHeapSymbolVal(const Expr *E,
-  //                                      const LocationContext *LCtx,
-  //                                      QualType type, unsigned Count);
-
+  /// Conjure a symbol representing heap allocated memory region.
   DefinedSVal
   getConjuredHeapSymbolVal(const CFGBlock::ConstCFGElementRef elemRef,
                            const LocationContext *LCtx, QualType type,
                            unsigned Count);
+
   /// Create an SVal representing the result of an alloca()-like call, that is,
   /// an AllocaRegion on the stack.
   ///
