@@ -134,6 +134,8 @@ public:
     BufferResBinding(HLSLResourceBindingAttr *Attr);
   };
 
+  bool isResource(const VarDecl *D);
+
 protected:
   CodeGenModule &CGM;
 
