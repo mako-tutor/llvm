@@ -40,6 +40,40 @@ static bool reportError(LLVMContext *Ctx, Twine Message,
   return true;
 }
 
+static bool parseRootConstants(LLVMContext *Ctx, mcdxbc::RootSignatureDesc &RSD,
+                               MDNode *RootConstNode) {
+  if (RootConstNode->getNumOperands() != 5)
+    return reportError(Ctx, "Invalid format for Root constants element");
+
+  dxbc::RootParameter NewParam;
+  NewParam.ParameterType = dxbc::RootParameterType::Constants32Bit;
+
+  auto *ShaderVisibility =
+      mdconst::extract<ConstantInt>(RootConstNode->getOperand(1));
+  dxbc::ShaderVisibilityFlag SvFlag =
+      (dxbc::ShaderVisibilityFlag)ShaderVisibility->getZExtValue();
+  if (!dxbc::RootSignatureValidations::isValidShaderVisibility(SvFlag))
+    return reportError(
+        Ctx, "Invalid shader visibility flag value in root constant.");
+  NewParam.ShaderVisibility = SvFlag;
+
+  auto *ShaderRegister =
+      mdconst::extract<ConstantInt>(RootConstNode->getOperand(2));
+  NewParam.Constants.ShaderRegister = ShaderRegister->getZExtValue();
+
+  auto *RegisterSpace =
+      mdconst::extract<ConstantInt>(RootConstNode->getOperand(3));
+  NewParam.Constants.RegisterSpace = RegisterSpace->getZExtValue();
+
+  auto *Num32BitValues =
+      mdconst::extract<ConstantInt>(RootConstNode->getOperand(4));
+  NewParam.Constants.Num32BitValues = Num32BitValues->getZExtValue();
+
+  RSD.Parameters.push_back(NewParam);
+
+  return false;
+}
+
 static bool parseRootFlags(LLVMContext *Ctx, mcdxbc::RootSignatureDesc &RSD,
                            MDNode *RootFlagNode) {
 
@@ -62,10 +96,12 @@ static bool parseRootSignatureElement(LLVMContext *Ctx,
   RootSignatureElementKind ElementKind =
       StringSwitch<RootSignatureElementKind>(ElementText->getString())
           .Case("RootFlags", RootSignatureElementKind::RootFlags)
+          .Case("RootConstants", RootSignatureElementKind::RootConstants)
           .Default(RootSignatureElementKind::Error);
 
   switch (ElementKind) {
-
+  case RootSignatureElementKind::RootConstants:
+    return parseRootConstants(Ctx, RSD, Element);
   case RootSignatureElementKind::RootFlags:
     return parseRootFlags(Ctx, RSD, Element);
   case RootSignatureElementKind::Error:
@@ -209,6 +245,34 @@ PreservedAnalyses RootSignatureAnalysisPrinter::run(Module &M,
     OS << indent(Space) << "NumStaticSamplers: " << 0 << ":\n";
     OS << indent(Space) << "StaticSamplersOffset: "
        << sizeof(RS.Header) + RS.Parameters.size_in_bytes() << ":\n";
+
+    OS << indent(Space) << "- Parameters: \n";
+    Space++;
+    for (const auto &P : RS.Parameters) {
+      OS << indent(Space) << "Type: " << (uint32_t)P.ParameterType << " \n";
+      OS << indent(Space)
+         << "ShaderVisibility: " << (uint32_t)P.ShaderVisibility << " \n";
+      Space++;
+
+      switch (P.ParameterType) {
+
+      case dxbc::RootParameterType::Constants32Bit: {
+        OS << indent(Space) << "- Constants: \n";
+        Space++;
+        OS << indent(Space) << "RegisterSpace: " << P.Constants.RegisterSpace
+           << " \n";
+        OS << indent(Space) << "ShaderRegister: " << P.Constants.ShaderRegister
+           << " \n";
+        OS << indent(Space) << "Num32BitValues: " << P.Constants.Num32BitValues
+           << " \n";
+        Space--;
+      } break;
+      case dxbc::RootParameterType::Empty:
+        break;
+      }
+      Space--;
+    }
+    Space--;
     Space--;
     // end root signature header
   }
