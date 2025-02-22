@@ -480,7 +480,8 @@ public:
                          unsigned Count, const LocationContext *LCtx,
                          RegionBindingsRef B, InvalidatedRegions *Invalidated);
 
-  StoreRef invalidateRegions(Store store, ArrayRef<SVal> Values, const Stmt *S,
+  StoreRef invalidateRegions(Store store, ArrayRef<SVal> Values,
+                             const CFGBlock::ConstCFGElementRef ElemRef,
                              unsigned Count, const LocationContext *LCtx,
                              const CallEvent *Call, InvalidatedSymbols &IS,
                              RegionAndSymbolInvalidationTraits &ITraits,
@@ -1364,7 +1365,8 @@ void RegionStoreManager::populateWorkList(InvalidateRegionsWorker &W,
 }
 
 StoreRef RegionStoreManager::invalidateRegions(
-    Store store, ArrayRef<SVal> Values, const Stmt *S, unsigned Count,
+    Store store, ArrayRef<SVal> Values,
+    const CFGBlock::ConstCFGElementRef ElemRef, unsigned Count,
     const LocationContext *LCtx, const CallEvent *Call, InvalidatedSymbols &IS,
     RegionAndSymbolInvalidationTraits &ITraits,
     InvalidatedRegions *TopLevelRegions, InvalidatedRegions *Invalidated) {
@@ -1379,8 +1381,8 @@ StoreRef RegionStoreManager::invalidateRegions(
   }
 
   RegionBindingsRef B = getRegionBindings(store);
-  InvalidateRegionsWorker W(*this, StateMgr, B, Call->getCFGElementRef(), Count,
-                            LCtx, IS, ITraits, Invalidated, GlobalsFilter);
+  InvalidateRegionsWorker W(*this, StateMgr, B, ElemRef, Count, LCtx, IS,
+                            ITraits, Invalidated, GlobalsFilter);
 
   // Scan the bindings and generate the clusters.
   W.GenerateClusters();
@@ -1400,13 +1402,11 @@ StoreRef RegionStoreManager::invalidateRegions(
   switch (GlobalsFilter) {
   case GFK_All:
     B = invalidateGlobalRegion(MemRegion::GlobalInternalSpaceRegionKind,
-                               Call->getCFGElementRef(), Count, LCtx, B,
-                               Invalidated);
+                               ElemRef, Count, LCtx, B, Invalidated);
     [[fallthrough]];
   case GFK_SystemOnly:
-    B = invalidateGlobalRegion(MemRegion::GlobalSystemSpaceRegionKind,
-                               Call->getCFGElementRef(), Count, LCtx, B,
-                               Invalidated);
+    B = invalidateGlobalRegion(MemRegion::GlobalSystemSpaceRegionKind, ElemRef,
+                               Count, LCtx, B, Invalidated);
     [[fallthrough]];
   case GFK_None:
     break;
