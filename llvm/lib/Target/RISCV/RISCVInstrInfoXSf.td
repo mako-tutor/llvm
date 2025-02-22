@@ -232,7 +232,7 @@ class VPseudoVC_X<Operand OpClass, DAGOperand RS1Class> :
       Pseudo<(outs),
              (ins OpClass:$op1, payload5:$rs2, payload5:$rd, RS1Class:$r1,
                   AVL:$vl, sew:$sew), []>,
-      RISCVVPseudo {
+      RISCVVPseudoInverse {
   let mayLoad = 0;
   let mayStore = 0;
   let HasVLOp = 1;
@@ -244,7 +244,7 @@ class VPseudoVC_XV<Operand OpClass, VReg RS2Class, DAGOperand RS1Class> :
       Pseudo<(outs),
              (ins OpClass:$op1, payload5:$rd, RS2Class:$rs2, RS1Class:$r1,
                   AVL:$vl, sew:$sew), []>,
-      RISCVVPseudo {
+      RISCVVPseudoInverse {
   let mayLoad = 0;
   let mayStore = 0;
   let HasVLOp = 1;
@@ -257,7 +257,7 @@ class VPseudoVC_XVV<Operand OpClass, VReg RDClass, VReg RS2Class,
       Pseudo<(outs),
              (ins OpClass:$op1, RDClass:$rd, RS2Class:$rs2, RS1Class:$r1,
                   AVL:$vl, sew:$sew), []>,
-      RISCVVPseudo {
+      RISCVVPseudoInverse {
   let mayLoad = 0;
   let mayStore = 0;
   let HasVLOp = 1;
@@ -269,7 +269,7 @@ class VPseudoVC_V_X<Operand OpClass, VReg RDClass, DAGOperand RS1Class> :
       Pseudo<(outs RDClass:$rd),
              (ins OpClass:$op1, payload5:$rs2, RS1Class:$r1,
                   AVL:$vl, sew:$sew), []>,
-      RISCVVPseudo {
+      RISCVVPseudoInverse {
   let mayLoad = 0;
   let mayStore = 0;
   let HasVLOp = 1;
@@ -282,7 +282,7 @@ class VPseudoVC_V_XV<Operand OpClass, VReg RDClass, VReg RS2Class,
       Pseudo<(outs RDClass:$rd),
              (ins OpClass:$op1, RS2Class:$rs2, RS1Class:$r1,
                   AVL:$vl, sew:$sew), []>,
-      RISCVVPseudo {
+      RISCVVPseudoInverse {
   let mayLoad = 0;
   let mayStore = 0;
   let HasVLOp = 1;
@@ -295,7 +295,7 @@ class VPseudoVC_V_XVV<Operand OpClass, VReg RDClass, VReg RS2Class,
       Pseudo<(outs RDClass:$rd),
              (ins OpClass:$op1, RDClass:$rs3, RS2Class:$rs2, RS1Class:$r1,
                   AVL:$vl, sew:$sew), []>,
-      RISCVVPseudo {
+      RISCVVPseudoInverse {
   let mayLoad = 0;
   let mayStore = 0;
   let HasVLOp = 1;
