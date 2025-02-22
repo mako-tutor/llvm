@@ -150,6 +150,10 @@ Improvements to Clang's diagnostics
 - Diagnostics on chained comparisons (``a < b < c``) are now an error by default. This can be disabled with
   ``-Wno-error=parentheses``.
 
+- The :doc:`ThreadSafetyAnalysis` now supports ``-Wthread-safety-addressof``
+  (with ``-Wthread-safety-beta``), which enables warning on taking the address
+  of guarded variables.
+
 Improvements to Clang's time-trace
 ----------------------------------
 
