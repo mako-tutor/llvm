@@ -3448,7 +3448,8 @@ void request_source(DAP &dap, const llvm::json::Object &request) {
     response["success"] = false;
     response["message"] = "source not found";
   } else {
-    lldb::SBInstructionList insts = frame.GetSymbol().GetInstructions(dap.target);
+    lldb::SBInstructionList insts =
+        frame.GetSymbol().GetInstructions(dap.target);
     lldb::SBStream stream;
     insts.GetDescription(stream);
     body["content"] = stream.GetData();
