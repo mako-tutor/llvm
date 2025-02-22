@@ -119,6 +119,12 @@ public:
                              TargetInfo::ConstraintInfo &info) const override;
 
   std::string convertConstraint(const char *&Constraint) const override {
+    if (llvm::StringRef(Constraint) == "@cc") {
+      auto Len = llvm::StringRef("@cc").size();
+      std::string Converted = std::string("{@cc}");
+      Constraint += Len - 1;
+      return Converted;
+    }
     switch (Constraint[0]) {
     case 'p': // Keep 'p' constraint.
       return std::string("p");
