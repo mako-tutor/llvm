@@ -47,7 +47,7 @@ public:
 
   virtual void If(SourceLocation Loc, SourceRange ConditionRange,
                   ConditionValueKind ConditionValue) override {
-    StringRef Condition =
+    const StringRef Condition =
         Lexer::getSourceText(CharSourceRange::getTokenRange(ConditionRange),
                              PP->getSourceManager(), PP->getLangOpts());
 
@@ -91,7 +91,7 @@ private:
     const char *Str = nullptr;
 
     for (size_t I = 0; I < Condition.size(); ++I) {
-      char C = Condition[I];
+      const char C = Condition[I];
 
       if (!Str && Start(C)) {
         Str = Condition.begin() + I;
