@@ -104,12 +104,18 @@ class SymbolConjured : public SymbolData {
 
 public:
   /// It might return null.
+  // TODO: Remove
   const Stmt *getStmt() const {
     if (auto Stmt = ElemRef->getAs<CFGStmt>()) {
       return Stmt->getStmt();
     }
     return nullptr;
   }
+
+  const CFGBlock::ConstCFGElementRef getCFGElementRef() const {
+    return ElemRef;
+  }
+
   unsigned getCount() const { return Count; }
   /// It might return null.
   const void *getTag() const { return SymbolTag; }
