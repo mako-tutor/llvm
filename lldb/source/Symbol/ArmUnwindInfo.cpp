@@ -340,7 +340,7 @@ bool ArmUnwindInfo::GetUnwindPlan(Target &target, const Address &addr,
       row->SetRegisterLocationToRegister(dwarf_pc, dwarf_lr, false);
   }
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
   unwind_plan.SetSourceName("ARM.exidx unwind info");
   unwind_plan.SetSourcedFromCompiler(eLazyBoolYes);
   unwind_plan.SetUnwindPlanValidAtAllInstructions(eLazyBoolNo);

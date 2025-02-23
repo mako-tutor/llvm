@@ -206,7 +206,7 @@ bool CompactUnwindInfo::GetUnwindPlan(Target &target, Address addr,
                                   function_info.valid_range_offset_end -
                                       function_info.valid_range_offset_start,
                                   sl);
-          unwind_plan.SetPlanValidAddressRange(func_range);
+          unwind_plan.SetPlanValidAddressRanges({func_range});
         }
       }
 
@@ -786,7 +786,7 @@ bool CompactUnwindInfo::CreateUnwindPlan_x86_64(Target &target,
       saved_registers_offset--;
       saved_registers_locations >>= 3;
     }
-    unwind_plan.AppendRow(row);
+    unwind_plan.InsertRow(row);
     return true;
   } break;
 
@@ -954,7 +954,7 @@ bool CompactUnwindInfo::CreateUnwindPlan_x86_64(Target &target,
         }
       }
     }
-    unwind_plan.AppendRow(row);
+    unwind_plan.InsertRow(row);
     return true;
   } break;
 
@@ -1057,7 +1057,7 @@ bool CompactUnwindInfo::CreateUnwindPlan_i386(Target &target,
       saved_registers_offset--;
       saved_registers_locations >>= 3;
     }
-    unwind_plan.AppendRow(row);
+    unwind_plan.InsertRow(row);
     return true;
   } break;
 
@@ -1218,7 +1218,7 @@ bool CompactUnwindInfo::CreateUnwindPlan_i386(Target &target,
       }
     }
 
-    unwind_plan.AppendRow(row);
+    unwind_plan.InsertRow(row);
     return true;
   } break;
 
@@ -1336,7 +1336,7 @@ bool CompactUnwindInfo::CreateUnwindPlan_arm64(Target &target,
     row->SetRegisterLocationToRegister(arm64_eh_regnum::pc, arm64_eh_regnum::ra,
                                        true);
 
-    unwind_plan.AppendRow(row);
+    unwind_plan.InsertRow(row);
     return true;
   }
 
@@ -1430,7 +1430,7 @@ bool CompactUnwindInfo::CreateUnwindPlan_arm64(Target &target,
     reg_pairs_saved_count++;
   }
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
   return true;
 }
 
@@ -1606,6 +1606,6 @@ bool CompactUnwindInfo::CreateUnwindPlan_armv7(Target &target,
     }
   }
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
   return true;
 }

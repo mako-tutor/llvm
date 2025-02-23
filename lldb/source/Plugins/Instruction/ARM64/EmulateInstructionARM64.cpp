@@ -447,7 +447,7 @@ bool EmulateInstructionARM64::CreateFunctionEntryUnwind(
   row->SetRegisterLocationToSame(gpr_lr_arm64, /*must_replace=*/false);
   row->SetRegisterLocationToSame(gpr_fp_arm64, /*must_replace=*/false);
 
-  unwind_plan.AppendRow(row);
+  unwind_plan.InsertRow(row);
   unwind_plan.SetSourceName("EmulateInstructionARM64");
   unwind_plan.SetSourcedFromCompiler(eLazyBoolNo);
   unwind_plan.SetUnwindPlanValidAtAllInstructions(eLazyBoolYes);
