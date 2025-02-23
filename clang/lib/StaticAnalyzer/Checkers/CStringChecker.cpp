@@ -1797,7 +1797,7 @@ void CStringChecker::evalstrLengthCommon(CheckerContext &C,
     // value, so it can be used in constraints, at least.
     if (result.isUnknown()) {
       result = C.getSValBuilder().conjureSymbolVal(
-          nullptr, C.getCFGElementRef(), LCtx, Call.getOriginExpr()->getType(),
+          nullptr, Call.getOriginExpr(), C.getCFGElementRef(), LCtx,
           C.blockCount());
     }
   }
