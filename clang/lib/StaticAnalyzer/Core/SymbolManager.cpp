@@ -81,10 +81,8 @@ void UnarySymExpr::dumpToStream(raw_ostream &os) const {
 }
 
 void SymbolConjured::dumpToStream(raw_ostream &os) const {
-  os << getKindStr() << getSymbolID() << '{' << T << ", LC" << LCtx->getID();
-  os << ", CFGElemRef";
-  ElemRef->dumpToStream(os);
-  os << ", #" << Count << '}';
+  os << getKindStr() << getSymbolID() << '{' << T << ", LC" << LCtx->getID()
+     << ", CFGElemRef" << ElemRef.getID() << ", #" << Count << '}';
 }
 
 void SymbolDerived::dumpToStream(raw_ostream &os) const {

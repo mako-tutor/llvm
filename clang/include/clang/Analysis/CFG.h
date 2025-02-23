@@ -700,6 +700,12 @@ class CFGBlock {
       ID.AddPointer(Parent);
       ID.AddInteger(Index);
     }
+
+    int64_t getID() const {
+      return Parent->getParent()
+          ->getAllocator()
+          .template identifyKnownAlignedObject<CFGElement>(&*this);
+    }
   };
 
   template <bool IsReverse, bool IsConst> class ElementRefIterator {
