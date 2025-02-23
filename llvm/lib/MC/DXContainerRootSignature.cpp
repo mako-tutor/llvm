@@ -13,11 +13,47 @@ using namespace llvm;
 using namespace llvm::mcdxbc;
 
 void RootSignatureDesc::write(raw_ostream &OS) const {
+  // Root signature header in dxcontainer has 6 uint_32t values.
+  const uint32_t HeaderSize = 24;
+  const uint32_t ParameterByteSize = Parameters.size_in_bytes();
+  const uint32_t NumParametes = Parameters.size();
+  const uint32_t Zero = 0;
 
-  support::endian::write(OS, Version, llvm::endianness::little);
-  support::endian::write(OS, NumParameters, llvm::endianness::little);
-  support::endian::write(OS, RootParametersOffset, llvm::endianness::little);
-  support::endian::write(OS, NumStaticSamplers, llvm::endianness::little);
-  support::endian::write(OS, StaticSamplersOffset, llvm::endianness::little);
-  support::endian::write(OS, Flags, llvm::endianness::little);
+  // Writing header information
+  support::endian::write(OS, Header.Version, llvm::endianness::little);
+  support::endian::write(OS, NumParametes, llvm::endianness::little);
+  support::endian::write(OS, HeaderSize, llvm::endianness::little);
+
+  // Static samplers still not implemented
+  support::endian::write(OS, Zero, llvm::endianness::little);
+  support::endian::write(OS, ParameterByteSize + HeaderSize,
+                         llvm::endianness::little);
+
+  support::endian::write(OS, Header.Flags, llvm::endianness::little);
+
+  uint32_t ParamsOffset =
+      HeaderSize + (3 * sizeof(uint32_t) * Parameters.size());
+  for (const dxbc::RootParameter &P : Parameters) {
+    support::endian::write(OS, P.ParameterType, llvm::endianness::little);
+    support::endian::write(OS, P.ShaderVisibility, llvm::endianness::little);
+    support::endian::write(OS, ParamsOffset, llvm::endianness::little);
+
+    // Size of root parameter, removing the ParameterType and ShaderVisibility.
+    ParamsOffset += sizeof(dxbc::RootParameter) - 2 * sizeof(uint32_t);
+  }
+
+  for (const dxbc::RootParameter &P : Parameters) {
+    switch (P.ParameterType) {
+    case dxbc::RootParameterType::Constants32Bit: {
+      support::endian::write(OS, P.Constants.ShaderRegister,
+                             llvm::endianness::little);
+      support::endian::write(OS, P.Constants.RegisterSpace,
+                             llvm::endianness::little);
+      support::endian::write(OS, P.Constants.Num32BitValues,
+                             llvm::endianness::little);
+    } break;
+    case dxbc::RootParameterType::Empty:
+      llvm_unreachable("Invalid RootParameterType");
+    }
+  }
 }

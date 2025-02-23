@@ -157,6 +157,20 @@ enum class RootElementFlag : uint32_t {
 #include "DXContainerConstants.def"
 };
 
+#define ROOT_PARAMETER(Val, Enum) Enum = Val,
+enum class RootParameterType : uint32_t {
+#include "DXContainerConstants.def"
+};
+
+ArrayRef<EnumEntry<RootParameterType>> getRootParameterTypes();
+
+#define SHADER_VISIBILITY(Val, Enum) Enum = Val,
+enum class ShaderVisibility : uint32_t {
+#include "DXContainerConstants.def"
+};
+
+ArrayRef<EnumEntry<ShaderVisibility>> getShaderVisibility();
+
 PartType parsePartType(StringRef S);
 
 struct VertexPSVInfo {
@@ -546,12 +560,70 @@ struct ProgramSignatureElement {
 static_assert(sizeof(ProgramSignatureElement) == 32,
               "ProgramSignatureElement is misaligned");
 
+struct RootConstants {
+  uint32_t ShaderRegister = 0;
+  uint32_t RegisterSpace = 0;
+  uint32_t Num32BitValues = 0;
+
+  void swapBytes() {
+    sys::swapByteOrder(ShaderRegister);
+    sys::swapByteOrder(RegisterSpace);
+    sys::swapByteOrder(Num32BitValues);
+  }
+};
+
+struct RootParameter {
+  dxbc::RootParameterType ParameterType;
+  union {
+    dxbc::RootConstants Constants;
+  };
+  dxbc::ShaderVisibility ShaderVisibility;
+
+  RootParameter() {
+    ParameterType = dxbc::RootParameterType::Empty;
+    ShaderVisibility = dxbc::ShaderVisibility::Empty;
+  }
+
+  void swapBytes() {
+    sys::swapByteOrder(ParameterType);
+    sys::swapByteOrder(ShaderVisibility);
+    switch (ParameterType) {
+    case RootParameterType::Constants32Bit:
+      Constants.swapBytes();
+      break;
+    case RootParameterType::Empty:
+      llvm_unreachable("invalid value for ParameterType");
+      break;
+    }
+  }
+};
+
+struct RootSignatureHeader {
+  uint32_t Version = 2;
+  uint32_t Flags = 0;
+
+  void swapBytes() {
+    sys::swapByteOrder(Version);
+    sys::swapByteOrder(Flags);
+  }
+};
+
 struct RootSignatureValidations {
 
   static bool isValidRootFlag(uint32_t Flags) { return (Flags & ~0xfff) == 0; }
 
   static bool isValidVersion(uint32_t Version) {
     return (Version == 1 || Version == 2);
+  }
+
+  static bool isValidParameterType(dxbc::RootParameterType Type) {
+    // RootParameterType::Empty is the higest value in the enum.
+    return Type < dxbc::RootParameterType::Empty;
+  }
+
+  static bool isValidShaderVisibility(dxbc::ShaderVisibility Visibility) {
+    // ShaderVisibilityFlag::Empty is the higest value in the enum.
+    return Visibility < dxbc::ShaderVisibility::Empty;
   }
 };
 

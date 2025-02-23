@@ -126,6 +126,8 @@ private:
   uint32_t StaticSamplersOffset;
   uint32_t Flags;
 
+  SmallVector<dxbc::RootParameter> Parameters;
+
 public:
   RootSignature() {}
 
@@ -135,6 +137,7 @@ public:
   uint32_t getRootParametersOffset() const { return RootParametersOffset; }
   uint32_t getNumStaticSamplers() const { return NumStaticSamplers; }
   uint32_t getStaticSamplersOffset() const { return StaticSamplersOffset; }
+  SmallVector<dxbc::RootParameter> getParameters() const { return Parameters; }
   uint32_t getFlags() const { return Flags; }
 };
 
