@@ -146,6 +146,18 @@ AliasResult AAResults::alias(const MemoryLocation &LocA,
   return Result;
 }
 
+AliasResult AAResults::aliasErrno(const MemoryLocation &Loc, const Module *M) {
+  AliasResult Result = AliasResult::MayAlias;
+
+  for (const auto &AA : AAs) {
+    Result = AA->aliasErrno(Loc, M);
+    if (Result != AliasResult::MayAlias)
+      break;
+  }
+
+  return Result;
+}
+
 ModRefInfo AAResults::getModRefInfoMask(const MemoryLocation &Loc,
                                         bool IgnoreLocals) {
   SimpleAAQueryInfo AAQIP(*this);
@@ -252,6 +264,14 @@ ModRefInfo AAResults::getModRefInfo(const CallBase *Call,
   }
 
   Result &= ArgMR | OtherMR;
+
+#if 0
+  // AA can mask out ErrnoMem, despite the call-site clobbering errno, if we can
+  // prove the location does not alias errno. Done only via TBAA, for now.
+  if (ME.getModRef(IRMemLocation::ErrnoMem) != ModRefInfo::NoModRef)
+    if (aliasErrno(Loc, Call->getModule()) == AliasResult::NoAlias)
+      Result &= ME.getWithoutLoc(IRMemLocation::ErrnoMem).getModRef();
+#endif
 
   // Apply the ModRef mask. This ensures that if Loc is a constant memory
   // location, we take into account the fact that the call definitely could not
