@@ -14,8 +14,13 @@
 #include "AMDGPU.h"
 #include "GCNSubtarget.h"
 #include "MCTargetDesc/AMDGPUMCTargetDesc.h"
+#include "SIDefines.h"
 #include "SIInstrInfo.h"
+#include "Utils/AMDGPUBaseInfo.h"
 #include "llvm/ADT/SetVector.h"
+#include "llvm/CodeGen/MachineInstr.h"
+#include "llvm/MC/MCRegister.h"
+#include "llvm/Support/ErrorHandling.h"
 
 using namespace llvm;
 
@@ -53,6 +58,20 @@ public:
     if (MI.getOpcode() == AMDGPU::S_WAITCNT_DEPCTR &&
         AMDGPU::DepCtr::decodeFieldVaVdst(MI.getOperand(0).getImm()) == 0)
       return true;
+    return false;
+  }
+
+  static bool instructionWaitsForSGPRWrites(const MachineInstr &MI) {
+    // These instruction types wait for VA_SDST==0 before issuing.
+    // S_CBRANCH_EXECZ and S_CBRANCH_VCCZ are covered by SALU flag
+    const uint64_t VA_SDST_0 = SIInstrFlags::SALU | SIInstrFlags::EXP |
+                               SIInstrFlags::DS | SIInstrFlags::SMRD |
+                               SIInstrFlags::MIMG | SIInstrFlags::VIMAGE |
+                               SIInstrFlags::VSAMPLE;
+        
+    if (MI.getDesc().TSFlags & VA_SDST_0)
+      return true;
+
     return false;
   }
 
@@ -236,6 +255,18 @@ public:
       }
     }
 
+    void advanceByNum(DelayType Type, unsigned Cycles, unsigned SGPRWriteVALUNum) {
+      iterator Next;
+      for (auto I = begin(), E = end(); I != E; I = Next) {
+        Next = std::next(I);
+        if (I->second.VALUNum >= SGPRWriteVALUNum && I->second.VALUCycles > 0){
+          erase(I);
+ 
+
+        }
+      }
+    }
+
 #if !defined(NDEBUG) || defined(LLVM_ENABLE_DUMP)
     void dump(const TargetRegisterInfo *TRI) const {
       if (empty()) {
@@ -340,6 +371,7 @@ public:
     bool Changed = false;
     MachineInstr *LastDelayAlu = nullptr;
 
+    MCRegUnit lastSGPRfromVALU = 0;
     // Iterate over the contents of bundles, but don't emit any instructions
     // inside a bundle.
     for (auto &MI : MBB.instrs()) {
@@ -353,6 +385,16 @@ public:
       }
 
       DelayType Type = getDelayType(MI.getDesc().TSFlags);
+
+      if (instructionWaitsForSGPRWrites(MI)) {
+        auto It = State.find(lastSGPRfromVALU);
+        if (It != State.end()) {
+          DelayInfo Info = It->getSecond();
+          State.advanceByNum(VALU, Info.VALUCycles, Info.VALUNum);
+          lastSGPRfromVALU = 0;
+        }
+      }
+      
 
       if (instructionWaitsForVALU(MI)) {
         // Forget about all outstanding VALU delays.
@@ -371,12 +413,26 @@ public:
             for (MCRegUnit Unit : TRI->regunits(Op.getReg())) {
               auto It = State.find(Unit);
               if (It != State.end()) {
-                Delay.merge(It->second);
-                State.erase(Unit);
+                  Delay.merge(It->second);
+                  State.erase(Unit);
               }
             }
           }
         }
+
+        if (SII->isVALU(MI.getOpcode())) {
+          for (const auto &Op : MI.defs()) {
+            Register Reg = Op.getReg();
+            for (MCRegUnit Unit : TRI->regunits(Reg)) {
+              if (AMDGPU::isSGPR(Reg, TRI)) {
+                lastSGPRfromVALU = Unit;
+                break;
+              }
+            }
+          }
+        }
+
+
         if (Emit && !MI.isBundledWithPred()) {
           // TODO: For VALU->SALU delays should we use s_delay_alu or s_nop or
           // just ignore them?
