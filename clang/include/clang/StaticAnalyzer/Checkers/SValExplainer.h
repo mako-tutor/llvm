@@ -118,6 +118,11 @@ public:
     OS << "symbol of type '" + S->getType().getAsString() +
               "' conjured at statement '";
     S->getCFGElementRef()->dumpToStream(OS);
+    // HACK: dumpToStream will output a new line in the end, this is
+    // undesireable, thus we remove it.
+    if (Str.back() == '\n') {
+      Str.pop_back();
+    }
     OS << "'";
     return Str;
   }
