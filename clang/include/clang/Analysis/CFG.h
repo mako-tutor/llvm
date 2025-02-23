@@ -704,7 +704,8 @@ class CFGBlock {
     int64_t getID() const {
       return Parent->getParent()
           ->getAllocator()
-          .template identifyKnownAlignedObject<CFGElement>(&*this);
+          .template identifyKnownAlignedObject<CFGElement>(
+              &*(Parent->begin() + Index));
     }
   };
 
