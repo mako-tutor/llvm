@@ -1835,7 +1835,7 @@ ProgramStateRef MallocChecker::MallocBindRetVal(CheckerContext &C,
   const LocationContext *LCtx = C.getPredecessor()->getLocationContext();
   DefinedSVal RetVal =
       isAlloca ? SVB.getAllocaRegionVal(CE, LCtx, Count)
-               : SVB.getConjuredHeapSymbolVal(Call.getCFGElementRef(), LCtx,
+               : SVB.getConjuredHeapSymbolVal(C.getCFGElementRef(), LCtx,
                                               CE->getType(), Count);
   return State->BindExpr(CE, C.getLocationContext(), RetVal);
 }

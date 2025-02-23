@@ -356,15 +356,14 @@ IteratorModeling::handleOverloadedOperator(CheckerContext &C,
         return;
 
       if (const auto *InstCall = dyn_cast<CXXInstanceCall>(&Call)) {
-        handleComparison(C, OrigExpr, Call.getCFGElementRef(),
+        handleComparison(C, OrigExpr, C.getCFGElementRef(),
                          Call.getReturnValue(), InstCall->getCXXThisVal(),
                          Call.getArgSVal(0), Op);
         return;
       }
 
-      handleComparison(C, OrigExpr, Call.getCFGElementRef(),
-                       Call.getReturnValue(), Call.getArgSVal(0),
-                       Call.getArgSVal(1), Op);
+      handleComparison(C, OrigExpr, C.getCFGElementRef(), Call.getReturnValue(),
+                       Call.getArgSVal(0), Call.getArgSVal(1), Op);
       return;
     } else if (isRandomIncrOrDecrOperator(Op)) {
       const auto *OrigExpr = Call.getOriginExpr();

@@ -151,24 +151,23 @@ SValBuilder::getRegionValueSymbolVal(const TypedValueRegion *region) {
   return nonloc::SymbolVal(sym);
 }
 
-// DefinedOrUnknownSVal SValBuilder::conjureSymbolVal(const void *SymbolTag,
-//                                                    const Expr *Ex,
-//                                                    const LocationContext
-//                                                    *LCtx, unsigned Count) {
-//   QualType T = Ex->getType();
-//
-//   if (T->isNullPtrType())
-//     return makeZeroVal(T);
-//
-//   // Compute the type of the result. If the expression is not an R-value, the
-//   // result should be a location.
-//   QualType ExType = Ex->getType();
-//   if (Ex->isGLValue())
-//     T =
-//     LCtx->getAnalysisDeclContext()->getASTContext().getPointerType(ExType);
-//
-//   return conjureSymbolVal(SymbolTag, Ex, LCtx, T, Count);
-// }
+DefinedOrUnknownSVal
+SValBuilder::conjureSymbolVal(const void *SymbolTag, const Expr *Ex,
+                              const CFGBlock::ConstCFGElementRef elemRef,
+                              const LocationContext *LCtx, unsigned Count) {
+  QualType T = Ex->getType();
+
+  if (T->isNullPtrType())
+    return makeZeroVal(T);
+
+  // Compute the type of the result. If the expression is not an R-value, the
+  // result should be a location.
+  QualType ExType = Ex->getType();
+  if (Ex->isGLValue())
+    T = LCtx->getAnalysisDeclContext()->getASTContext().getPointerType(ExType);
+
+  return conjureSymbolVal(SymbolTag, elemRef, LCtx, T, Count);
+}
 
 DefinedOrUnknownSVal SValBuilder::conjureSymbolVal(
     const void *symbolTag, const CFGBlock::ConstCFGElementRef elemRef,

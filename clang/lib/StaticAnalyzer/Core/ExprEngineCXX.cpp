@@ -970,8 +970,8 @@ void ExprEngine::VisitCXXNewExpr(const CXXNewExpr *CNE, ExplodedNode *Pred,
       symVal = svalBuilder.getConjuredHeapSymbolVal(getCFGElementRef(), LCtx,
                                                     CNE->getType(), blockCount);
     else
-      symVal = svalBuilder.conjureSymbolVal(nullptr, getCFGElementRef(), LCtx,
-                                            CNE->getType(), blockCount);
+      symVal = svalBuilder.conjureSymbolVal(nullptr, CNE, getCFGElementRef(),
+                                            LCtx, blockCount);
   }
 
   CallEventManager &CEMgr = getStateManager().getCallEventManager();

@@ -800,7 +800,7 @@ ProgramStateRef ExprEngine::bindReturnValue(const CallEvent &Call,
     // a regular unknown pointer.
     const auto *CNE = dyn_cast<CXXNewExpr>(E);
     if (CNE && CNE->getOperatorNew()->isReplaceableGlobalAllocationFunction()) {
-      R = svalBuilder.getConjuredHeapSymbolVal(Call.getCFGElementRef(), LCtx,
+      R = svalBuilder.getConjuredHeapSymbolVal(getCFGElementRef(), LCtx,
                                                E->getType(), Count);
       const MemRegion *MR = R.getAsRegion()->StripCasts();
 

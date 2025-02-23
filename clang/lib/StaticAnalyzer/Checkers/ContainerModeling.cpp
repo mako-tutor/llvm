@@ -11,6 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "clang/AST/DeclTemplate.h"
+#include "clang/Analysis/CFG.h"
 #include "clang/Driver/DriverDiagnostic.h"
 #include "clang/StaticAnalyzer/Checkers/BuiltinCheckerRegistration.h"
 #include "clang/StaticAnalyzer/Core/BugReporter/BugType.h"
@@ -107,12 +108,13 @@ bool frontModifiable(ProgramStateRef State, const MemRegion *Reg);
 bool backModifiable(ProgramStateRef State, const MemRegion *Reg);
 SymbolRef getContainerBegin(ProgramStateRef State, const MemRegion *Cont);
 SymbolRef getContainerEnd(ProgramStateRef State, const MemRegion *Cont);
-ProgramStateRef createContainerBegin(CheckerContext &C, ProgramStateRef State,
-                                     const MemRegion *Cont, const Expr *E,
+ProgramStateRef createContainerBegin(ProgramStateRef State,
+                                     const MemRegion *Cont,
+                                     const CFGBlock::ConstCFGElementRef ElemRef,
                                      QualType T, const LocationContext *LCtx,
                                      unsigned BlockCount);
-ProgramStateRef createContainerEnd(CheckerContext &C, ProgramStateRef State,
-                                   const MemRegion *Cont, const Expr *E,
+ProgramStateRef createContainerEnd(ProgramStateRef State, const MemRegion *Cont,
+                                   const CFGBlock::ConstCFGElementRef ElemRef,
                                    QualType T, const LocationContext *LCtx,
                                    unsigned BlockCount);
 ProgramStateRef setContainerData(ProgramStateRef State, const MemRegion *Cont,
@@ -260,9 +262,9 @@ void ContainerModeling::handleBegin(CheckerContext &C, const Expr *CE,
   auto State = C.getState();
   auto BeginSym = getContainerBegin(State, ContReg);
   if (!BeginSym) {
-    State =
-        createContainerBegin(C, State, ContReg, CE, C.getASTContext().LongTy,
-                             C.getLocationContext(), C.blockCount());
+    State = createContainerBegin(State, ContReg, C.getCFGElementRef(),
+                                 C.getASTContext().LongTy,
+                                 C.getLocationContext(), C.blockCount());
     BeginSym = getContainerBegin(State, ContReg);
   }
   State = setIteratorPosition(State, RetVal,
@@ -283,8 +285,9 @@ void ContainerModeling::handleEnd(CheckerContext &C, const Expr *CE,
   auto State = C.getState();
   auto EndSym = getContainerEnd(State, ContReg);
   if (!EndSym) {
-    State = createContainerEnd(C, State, ContReg, CE, C.getASTContext().LongTy,
-                               C.getLocationContext(), C.blockCount());
+    State = createContainerEnd(State, ContReg, C.getCFGElementRef(),
+                               C.getASTContext().LongTy, C.getLocationContext(),
+                               C.blockCount());
     EndSym = getContainerEnd(State, ContReg);
   }
   State = setIteratorPosition(State, RetVal,
@@ -845,8 +848,9 @@ SymbolRef getContainerEnd(ProgramStateRef State, const MemRegion *Cont) {
   return CDataPtr->getEnd();
 }
 
-ProgramStateRef createContainerBegin(CheckerContext &C, ProgramStateRef State,
-                                     const MemRegion *Cont, const Expr *E,
+ProgramStateRef createContainerBegin(ProgramStateRef State,
+                                     const MemRegion *Cont,
+                                     const CFGBlock::ConstCFGElementRef ElemRef,
                                      QualType T, const LocationContext *LCtx,
                                      unsigned BlockCount) {
   // Only create if it does not exist
@@ -856,7 +860,7 @@ ProgramStateRef createContainerBegin(CheckerContext &C, ProgramStateRef State,
 
   auto &SymMgr = State->getSymbolManager();
   const SymbolConjured *Sym =
-      SymMgr.conjureSymbol(C.getCFGElementRef(), LCtx, T, BlockCount, "begin");
+      SymMgr.conjureSymbol(ElemRef, LCtx, T, BlockCount, "begin");
   State = assumeNoOverflow(State, Sym, 4);
 
   if (CDataPtr) {
@@ -868,8 +872,8 @@ ProgramStateRef createContainerBegin(CheckerContext &C, ProgramStateRef State,
   return setContainerData(State, Cont, CData);
 }
 
-ProgramStateRef createContainerEnd(CheckerContext &C, ProgramStateRef State,
-                                   const MemRegion *Cont, const Expr *E,
+ProgramStateRef createContainerEnd(ProgramStateRef State, const MemRegion *Cont,
+                                   const CFGBlock::ConstCFGElementRef ElemRef,
                                    QualType T, const LocationContext *LCtx,
                                    unsigned BlockCount) {
   // Only create if it does not exist
@@ -879,7 +883,7 @@ ProgramStateRef createContainerEnd(CheckerContext &C, ProgramStateRef State,
 
   auto &SymMgr = State->getSymbolManager();
   const SymbolConjured *Sym =
-      SymMgr.conjureSymbol(C.getCFGElementRef(), LCtx, T, BlockCount, "end");
+      SymMgr.conjureSymbol(ElemRef, LCtx, T, BlockCount, "end");
   State = assumeNoOverflow(State, Sym, 4);
 
   if (CDataPtr) {

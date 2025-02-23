@@ -585,7 +585,7 @@ class StdLibraryFunctionsChecker
                           CheckerContext &C) const override {
       SValBuilder &SVB = C.getSValBuilder();
       NonLoc ErrnoSVal =
-          SVB.conjureSymbolVal(&Tag, Call.getCFGElementRef(),
+          SVB.conjureSymbolVal(&Tag, C.getCFGElementRef(),
                                C.getLocationContext(), C.getASTContext().IntTy,
                                C.blockCount())
               .castAs<NonLoc>();
@@ -1479,7 +1479,7 @@ bool StdLibraryFunctionsChecker::evalCall(const CallEvent &Call,
     const LocationContext *LC = C.getLocationContext();
     const auto *CE = cast<CallExpr>(Call.getOriginExpr());
     SVal V = C.getSValBuilder().conjureSymbolVal(
-        Call.getCFGElementRef(), LC, CE->getType().getCanonicalType(),
+        C.getCFGElementRef(), LC, CE->getType().getCanonicalType(),
         C.blockCount());
     State = State->BindExpr(CE, LC, V);
 

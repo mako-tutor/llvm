@@ -931,7 +931,7 @@ bool RetainCountChecker::evalCall(const CallEvent &Call,
     if (RetVal.isUnknown() ||
         (hasTrustedImplementationAnnotation && !ResultTy.isNull())) {
       SValBuilder &SVB = C.getSValBuilder();
-      RetVal = SVB.conjureSymbolVal(nullptr, Call.getCFGElementRef(), LCtx,
+      RetVal = SVB.conjureSymbolVal(nullptr, C.getCFGElementRef(), LCtx,
                                     ResultTy, C.blockCount());
     }
 

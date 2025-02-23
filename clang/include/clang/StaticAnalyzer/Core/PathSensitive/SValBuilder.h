@@ -192,6 +192,10 @@ public:
   /// preserve the relation between related(or even equivalent) expressions, so
   /// conjured symbols should be used sparingly.
   DefinedOrUnknownSVal
+  conjureSymbolVal(const void *symbolTag, const Expr *expr,
+                   const CFGBlock::ConstCFGElementRef elemRef,
+                   const LocationContext *LCtx, unsigned count);
+  DefinedOrUnknownSVal
   conjureSymbolVal(const void *symbolTag,
                    const CFGBlock::ConstCFGElementRef elemRef,
                    const LocationContext *LCtx, QualType type, unsigned count);
