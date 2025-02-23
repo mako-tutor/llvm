@@ -192,6 +192,11 @@ struct Configuration {
   // Used for /lldltocachepolicy=policy
   llvm::CachePruningPolicy ltoCachePolicy;
 
+  // Used for --thinlto-distributor=
+  StringRef dtltoDistributor;
+  // Used for --thinlto-remote-opt-tool=
+  StringRef dtltoRemoteOptTool;
+
   // Used for /opt:[no]ltodebugpassmanager
   bool ltoDebugPassManager = false;
 
