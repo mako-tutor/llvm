@@ -264,6 +264,10 @@ public:
   void applyCombineShuffleConcat(MachineInstr &MI,
                                  SmallVector<Register> &Ops) const;
 
+  /// Replace \p MI with a narrowed vector extract.
+  bool matchCombineShuffle(MachineInstr &MI) const;
+  void applyCombineShuffle(MachineInstr &MI) const;
+
   /// Try to combine G_SHUFFLE_VECTOR into G_CONCAT_VECTORS.
   /// Returns true if MI changed.
   ///
