@@ -13,6 +13,7 @@
 #include "NoOwnershipChangeVisitor.h"
 #include "clang/ASTMatchers/ASTMatchFinder.h"
 #include "clang/ASTMatchers/ASTMatchers.h"
+#include "clang/Analysis/CFG.h"
 #include "clang/StaticAnalyzer/Checkers/BuiltinCheckerRegistration.h"
 #include "clang/StaticAnalyzer/Core/BugReporter/BugType.h"
 #include "clang/StaticAnalyzer/Core/Checker.h"
@@ -229,7 +230,7 @@ DefinedSVal makeRetVal(CheckerContext &C, const CallExpr *CE) {
 
   const LocationContext *LCtx = C.getLocationContext();
   return C.getSValBuilder()
-      .conjureSymbolVal(nullptr, CE, LCtx, C.blockCount())
+      .conjureSymbolVal(nullptr, CE, C.getCFGElementRef(), LCtx, C.blockCount())
       .castAs<DefinedSVal>();
 }
 
@@ -832,11 +833,10 @@ static std::optional<int64_t> getKnownValue(ProgramStateRef State, SVal V) {
 /// Invalidate only the requested elements instead of the whole buffer.
 /// This is basically a refinement of the more generic 'escapeArgs' or
 /// the plain old 'invalidateRegions'.
-static ProgramStateRef
-escapeByStartIndexAndCount(ProgramStateRef State, const CallEvent &Call,
-                           unsigned BlockCount, const SubRegion *Buffer,
-                           QualType ElemType, int64_t StartIndex,
-                           int64_t ElementCount) {
+static ProgramStateRef escapeByStartIndexAndCount(
+    ProgramStateRef State, const CallEvent &Call, unsigned BlockCount,
+    const SubRegion *Buffer, QualType ElemType, int64_t StartIndex,
+    int64_t ElementCount, const CFGBlock::ConstCFGElementRef ElemRef) {
   constexpr auto DoNotInvalidateSuperRegion =
       RegionAndSymbolInvalidationTraits::InvalidationKinds::
           TK_DoNotInvalidateSuperRegion;
@@ -857,10 +857,10 @@ escapeByStartIndexAndCount(ProgramStateRef State, const CallEvent &Call,
     EscapingVals.push_back(loc::MemRegionVal(Element));
     ITraits.setTrait(Element, DoNotInvalidateSuperRegion);
   }
-  return State->invalidateRegions(
-      EscapingVals, Call.getOriginExpr(), BlockCount, LCtx,
-      /*CausesPointerEscape=*/false,
-      /*InvalidatedSymbols=*/nullptr, &Call, &ITraits);
+  return State->invalidateRegions(EscapingVals, ElemRef, BlockCount, LCtx,
+                                  /*CausesPointerEscape=*/false,
+                                  /*InvalidatedSymbols=*/nullptr, &Call,
+                                  &ITraits);
 }
 
 static ProgramStateRef escapeArgs(ProgramStateRef State, CheckerContext &C,
@@ -868,7 +868,7 @@ static ProgramStateRef escapeArgs(ProgramStateRef State, CheckerContext &C,
                                   ArrayRef<unsigned int> EscapingArgs) {
   auto GetArgSVal = [&Call](int Idx) { return Call.getArgSVal(Idx); };
   auto EscapingVals = to_vector(map_range(EscapingArgs, GetArgSVal));
-  State = State->invalidateRegions(EscapingVals, Call.getOriginExpr(),
+  State = State->invalidateRegions(EscapingVals, C.getCFGElementRef(),
                                    C.blockCount(), C.getLocationContext(),
                                    /*CausesPointerEscape=*/false,
                                    /*InvalidatedSymbols=*/nullptr);
@@ -1138,9 +1138,9 @@ tryToInvalidateFReadBufferByElements(ProgramStateRef State, CheckerContext &C,
 
     constexpr int MaxInvalidatedElementsLimit = 64;
     if (NumCompleteOrIncompleteElementsRead <= MaxInvalidatedElementsLimit) {
-      return escapeByStartIndexAndCount(State, Call, C.blockCount(), Buffer,
-                                        ElemTy, *StartIndexVal,
-                                        NumCompleteOrIncompleteElementsRead);
+      return escapeByStartIndexAndCount(
+          State, Call, C.blockCount(), Buffer, ElemTy, *StartIndexVal,
+          NumCompleteOrIncompleteElementsRead, C.getCFGElementRef());
     }
   }
   return nullptr;
