@@ -1134,18 +1134,16 @@ LoopInterchangeProfitability::isProfitablePerLoopCacheAnalysis(
   // A smaller index means the loop should be placed an outer loop, and vice
   // versa.
   if (CostMap.contains(InnerLoop) && CostMap.contains(OuterLoop)) {
+    if (CC->getLoopCost(*OuterLoop) == CC->getLoopCost(*InnerLoop))
+      return std::nullopt;
     unsigned InnerIndex = 0, OuterIndex = 0;
     InnerIndex = CostMap.find(InnerLoop)->second;
     OuterIndex = CostMap.find(OuterLoop)->second;
     LLVM_DEBUG(dbgs() << "InnerIndex = " << InnerIndex
                       << ", OuterIndex = " << OuterIndex << "\n");
-    if (InnerIndex < OuterIndex)
-      return std::optional<bool>(true);
     assert(InnerIndex != OuterIndex && "CostMap should assign unique "
                                        "numbers to each loop");
-    if (CC->getLoopCost(*OuterLoop) == CC->getLoopCost(*InnerLoop))
-      return std::nullopt;
-    return std::optional<bool>(false);
+    return std::optional<bool>(InnerIndex < OuterIndex);
   }
   return std::nullopt;
 }
@@ -1197,6 +1195,12 @@ bool LoopInterchangeProfitability::isProfitable(
   // profitable for InstrOrderCost. Likewise, if InstrOrderCost failed to
   // analysis the profitability then only, isProfitableForVectorization
   // will decide.
+  //
+  // The bubble sort fashion algorithm is used to sort the loop nest and this
+  // function is utilized like the "comparison function". Once this function
+  // returns true for a loop pair A and B, it must never return true for a pair
+  // B and A. If this happens, it triggers the LoopInterchange to undo its own
+  // transformation.
   std::optional<bool> shouldInterchange =
       isProfitablePerLoopCacheAnalysis(CostMap, CC);
   if (!shouldInterchange.has_value()) {
